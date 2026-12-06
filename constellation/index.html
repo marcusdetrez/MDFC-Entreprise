@@ -59,11 +59,43 @@
   .node .today { fill: var(--amber); stroke: var(--bg); stroke-width: 2; }
   @keyframes pulse { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(2.1); } }
   .star { fill: #fff; }
+  .node .ring { fill: none; stroke-width: 2.5; display: none; }
+  .node.late .ring { display: block; stroke: var(--red); }
+  .node.soon .ring { display: block; stroke: var(--amber); }
+  .node .rank { font-size: 11px; font-weight: 800; fill: #0a0e19 !important; text-decoration: none !important; }
+  .node.ranked .body { stroke: #fff; stroke-width: 2; filter: drop-shadow(0 0 6px #fff8); }
+  .node.c-waitthird .body { fill-opacity: .12; stroke-dasharray: 3 3; }
+  .node.c-scheduled .body, .node.c-postponed .body { fill-opacity: .5; }
+  .node.c-done .body { fill-opacity: .1; } .node.c-done text { fill: var(--muted); }
+  .node.k-routine .body { fill-opacity: .25; } .node.k-routine text { font-size: 12px; fill: #c9d2ea; }
+  .node.orch.k-theme text.label { font-size: 12px; font-weight: 600; fill: #dfe5f5; }
+  .node.orch.k-theme .count { font-size: 11px; font-weight: 700; }
+  .node.orch.k-domaine text { font-size: 11.5px; }
+  .node .dec { font-size: 11px; font-weight: 700; fill: var(--amber) !important; }
+  #graph.far .node.k-action:not(.ranked):not(.sel) .label { display: none; }
+  .why { background: #1f2a47; border-radius: 10px; padding: 9px 11px; margin-top: 10px; }
+  .next { background: #16302a; border: 1px solid #2c6a58; border-radius: 10px; padding: 10px 12px; }
+  .block { background: #3a1d26; border: 1px solid #7a3444; border-radius: 10px; padding: 8px 12px; margin-top: 8px; }
+  .tl { border-left: 2px solid var(--line); margin-left: 5px; padding: 2px 0 2px 12px; }
+  .tl div { margin-bottom: 7px; position: relative; }
+  .tl div::before { content: ''; position: absolute; left: -17px; top: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .chip.s-done { background: #2a3350; color: var(--muted); } .chip.s-doing { background: #1c2d52; color: var(--accent); }
+  .chip.s-waitme { background: #4a3413; color: var(--amber); } .chip.s-waitthird { background: #333a52; color: #c9d2ea; }
+  .chip.s-scheduled { background: #173a30; color: var(--green); } .chip.s-postponed, .chip.s-todo { background: #333a52; color: #c9d2ea; }
+  .chip.late { background: #3a1d26; color: var(--red); } .chip.plain { background: var(--panel2); color: var(--text); font-weight: 500; }
+  .sug { display: flex; gap: 9px; padding: 7px 8px; border-radius: 8px; margin-bottom: 4px; background: var(--panel2); cursor: pointer; }
+  .sug:hover { outline: 1px solid var(--accent); }
+  .sug b.n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #0a0e19; display: grid; place-items: center; font-size: 12px; }
+  .sug .tt { font-size: 13px; line-height: 1.3; }
+  #legend { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: 12px; white-space: nowrap; color: var(--muted); font-size: 11.5px; display: none; gap: 14px; pointer-events: none; }
+  #legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; border: 2px solid #8e99b8; }
+  h2.ro { font-size: 18px; margin: 0 0 8px; line-height: 1.3; }
+  a.lnk { color: var(--accent); }
 
   aside { position: fixed; z-index: 4; top: 60px; bottom: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
     overflow-y: auto; box-shadow: 0 10px 40px #0008; }
   #panel { right: 14px; width: 390px; padding: 18px; display: none; }
-  #agenda { left: 14px; width: 270px; padding: 14px; display: none; }
+  #agenda { left: 14px; width: 310px; padding: 14px; display: none; }
   .crumb { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
   .crumb a { color: inherit; cursor: pointer; }
   .crumb a:hover { color: var(--text); }
@@ -105,14 +137,11 @@
 <div id="top">
   <h1>✦ Constellation</h1>
   <input id="search" placeholder="Chercher une bulle  ( / )">
-  <div class="seg" id="filters">
-    <button data-f="all" class="on">Tout</button>
-    <button data-f="todo">À faire</button>
-    <button data-f="today">Aujourd’hui</button>
-  </div>
+  <div class="seg" id="filters"></div>
   <button id="focusBtn" class="on" title="Estompe tout ce qui n’est pas la branche sélectionnée">Focus</button>
   <div id="spacer"></div>
   <button id="running"></button>
+  <button id="refreshBtn" style="display:none" title="Relire le classeur maintenant">Actualiser</button>
   <button id="agendaBtn">Agenda</button>
   <button id="fitBtn" title="Recentrer la vue">Recentrer</button>
   <button id="settingsBtn">Réglages</button>
@@ -121,6 +150,7 @@
 <svg id="graph"><g id="stars"></g><g id="world"><g id="links"></g><g id="nodes"></g></g></svg>
 <aside id="agenda"></aside>
 <aside id="panel"></aside>
+<div id="legend"><span><i style="background:#8e99b8"></i>à toi</span><span><i style="border-style:dashed"></i>attend un tiers</span><span><i style="border-color:var(--red)"></i>en retard</span><span><i style="border-color:var(--amber)"></i>échéance proche</span><span><i style="background:#fff;border-color:#fff"></i>ordre conseillé</span><span>taille = priorité</span></div>
 <div id="hint">Clic : ouvrir une bulle · Glisser : déplacer · Molette : zoom · Échap : fermer</div>
 
 <dialog id="settings">
@@ -128,6 +158,9 @@
   <label>Adresse secrète iCal de l’agenda</label>
   <input id="cfgIcs" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics">
   <div class="muted small" style="margin-top:6px">Google Agenda → Paramètres → ton agenda → « Adresse secrète au format iCal ». Elle reste sur ce Mac.</div>
+  <label>Adresse du classeur de l’orchestrateur (Apps Script)</label>
+  <input id="cfgOrch" placeholder="https://script.google.com/macros/s/…/exec?token=…">
+  <div class="muted small" style="margin-top:6px">Voir <span class="cmd">apps_script/ConstellationSource.gs</span>. Lecture seule ; l’adresse reste sur ce Mac.</div>
   <label>Dossier de travail des agents</label>
   <input id="cfgCwd" placeholder="vide = dossier personnel">
   <label>Lanceur (une ligne par argument, {prompt} = commande de la bulle)</label>
@@ -156,6 +189,7 @@ let els = {};                       // id -> { g, link }
 let selected = null, filter = 'all', focus = true, query = '';
 let runs = [], events = [], agendaInfo = { configured: false }, config = {};
 let online = true, alpha = 1, view = { x: 0, y: 0, k: 1 };
+let orch = false, O = null, V = [], vis = new Set(), kidsV = {};
 
 // ---------- Données ----------
 async function api(path, method = 'GET', body) {
@@ -173,7 +207,34 @@ function index() {
   if (root) walk(root.id, 0, '#ffffff');
 }
 const rootId = () => (nodes.find(n => !n.parent) || {}).id;
-const radius = n => RADIUS[n.kind] || 12;
+const radius = n => !orch ? (RADIUS[n.kind] || 12)
+  : n.kind === 'centre' ? 44 : n.kind === 'domaine' ? 42 + Math.min(14, 3 * Math.sqrt(n.active || 0))
+  : n.kind === 'theme' ? 14 : n.kind === 'routine' ? 11 : [16, 13, 10, 8][n.prio ?? 2];
+const outside = n => n.kind === 'action' || n.kind === 'routine' || (orch && n.kind === 'theme');
+const short = (t, max) => t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t;
+// Bulles affichées selon le filtre (mode orchestrateur) ; le reste n'est pas dessiné.
+function computeVisible() {
+  if (!orch) { V = nodes; vis = new Set(nodes.map(n => n.id)); kidsV = kids; return; }
+  const q = norm(query), keep = new Set();
+  const leaf = n => n.kind === 'action' || n.kind === 'routine';
+  for (const n of nodes) {
+    if (!leaf(n)) continue;
+    const active = n.kind === 'routine' ? n.enabled : n.cls !== 'done';
+    if (filter === 'tout' || (filter === 'actif' && active) || (filter === 'top' && n.rank)
+      || (filter === 'moi' && n.kind === 'action' && active && n.mine && (n.cls !== 'waitthird' || n.relance))) keep.add(n.id);
+    if (q && norm(n.title + ' ' + (n.projet || '') + ' ' + (n.next || '')).includes(q)) keep.add(n.id);
+  }
+  if (selected && byId[selected]) {
+    const s = byId[selected], scope = s.kind === 'action' || s.kind === 'routine' ? s.parent : s.id;
+    if (scope !== rootId()) subtree(scope).forEach(i => keep.add(i));
+    keep.add(selected);
+  }
+  vis = new Set([rootId()]);
+  keep.forEach(i => { vis.add(i); ancestors(i).forEach(a => vis.add(a)); });
+  V = nodes.filter(n => vis.has(n.id));
+  kidsV = {}; V.forEach(n => { kidsV[n.id] = kids[n.id].filter(k => vis.has(k)); });
+}
+const leavesV = id => kidsV[id] && kidsV[id].length ? kidsV[id].flatMap(leavesV) : [id];
 const ancestors = id => { const a = []; for (let n = byId[id]; n && n.parent; n = byId[n.parent]) a.push(n.parent); return a; };
 const subtree = id => [id, ...kids[id].flatMap(subtree)];
 const leaves = id => kids[id].length ? kids[id].flatMap(leaves) : [id];
@@ -241,36 +302,36 @@ function renderAgenda() {
 // ---------- Mise en page (constellation) ----------
 function initialLayout() {
   const root = rootId(); if (!root) return;
-  const R = [0, 250, 420, 560, 680];
+  const R = orch ? [0, 330, 480, 600, 700] : [0, 250, 420, 560, 680];
   const place = (id, a0, a1) => {
     const a = (a0 + a1) / 2, r = R[Math.min(depth[id], R.length - 1)];
     pos[id] = { x: Math.cos(a) * r, y: Math.sin(a) * r, vx: 0, vy: 0 };
-    const total = leaves(id).length; let a2 = a0;
-    for (const k of kids[id]) { const span = (a1 - a0) * leaves(k).length / total; place(k, a2, a2 + span); a2 += span; }
+    const total = leavesV(id).length; let a2 = a0;
+    for (const k of kidsV[id]) { const span = (a1 - a0) * leavesV(k).length / total; place(k, a2, a2 + span); a2 += span; }
   };
   place(root, -Math.PI / 2, Math.PI * 1.5);
 }
-const LINK_LEN = [0, 235, 150, 105, 90];
+const linkLen = d => (orch ? [0, 300, 120, 85, 80] : [0, 235, 150, 105, 90])[Math.min(d, 4)];
 let dragging = null;
 function tick() {
-  const ids = nodes.map(n => n.id);
+  const ids = V.map(n => n.id);
   for (let i = 0; i < ids.length; i++) {
     const a = pos[ids[i]], ra = radius(byId[ids[i]]);
     for (let j = i + 1; j < ids.length; j++) {
       const b = pos[ids[j]], rb = radius(byId[ids[j]]);
       let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01;
-      const min = ra + rb + 34;
+      const min = ra + rb + (orch ? 26 : 34);
       let f = 3400 / (d * d);
       if (d < min) f += (min - d) * 0.35;
       f *= alpha; dx /= d; dy /= d;
       a.vx -= dx * f; a.vy -= dy * f; b.vx += dx * f; b.vy += dy * f;
     }
   }
-  for (const n of nodes) {
+  for (const n of V) {
     if (!n.parent || !pos[n.parent]) continue;
     const a = pos[n.parent], b = pos[n.id];
     let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01;
-    const f = (d - LINK_LEN[Math.min(depth[n.id], 4)]) * 0.05 * alpha;
+    const f = (d - linkLen(depth[n.id])) * 0.05 * alpha;
     dx /= d; dy /= d;
     a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f;
   }
@@ -298,28 +359,33 @@ function wrap(text, max) {
   return out.slice(0, 3);
 }
 function rebuild() {
-  index();
+  index(); computeVisible();
   const gl = $('#links'), gn = $('#nodes'); gl.innerHTML = ''; gn.innerHTML = ''; els = {};
-  for (const n of nodes) {
-    if (!pos[n.id]) { const p = pos[n.parent] || { x: 0, y: 0 }; pos[n.id] = { x: p.x + (Math.random() - .5) * 60, y: p.y + (Math.random() - .5) * 60, vx: 0, vy: 0 }; }
-    const r = radius(n), c = color[n.id];
+  for (const n of V) {
+    if (!pos[n.id]) { const p = pos[n.parent] || { x: 0, y: 0 }, a = Math.atan2(p.y, p.x) + (Math.random() - .5) * 1.6; pos[n.id] = { x: p.x + Math.cos(a) * 70, y: p.y + Math.sin(a) * 70, vx: 0, vy: 0 }; }
+    const r = radius(n), c = color[n.id], out = outside(n);
     const link = n.parent ? svgEl('line', { class: 'link' }) : null;
     if (link) gl.appendChild(link);
-    const g = svgEl('g', { class: `node k-${n.kind}` });
+    const g = svgEl('g', { class: `node k-${n.kind}${orch ? ' orch' : ''}${n.cls ? ' c-' + n.cls : ''}${n.late ? ' late' : n.soon ? ' soon' : ''}${n.rank ? ' ranked' : ''}` });
     g.appendChild(svgEl('circle', { class: 'pulse', r }));
-    if (n.kind !== 'action') g.appendChild(svgEl('circle', { class: 'prog', r: r + 5, stroke: c, transform: 'rotate(-90)' }));
-    g.appendChild(svgEl('circle', { class: 'body', r, fill: c, 'fill-opacity': n.kind === 'action' ? .85 : n.kind === 'centre' ? .12 : .2, stroke: c }));
-    if (n.kind === 'action') {
-      const chk = svgEl('text', { class: 'check', 'text-anchor': 'middle', dy: '.35em' }); chk.textContent = '✓'; g.appendChild(chk);
-      const t = svgEl('text', { class: 'label', dy: '.35em' }); t.textContent = n.title; g.appendChild(t);
+    g.appendChild(svgEl('circle', { class: 'ring', r: r + 4 }));
+    if (!out) g.appendChild(svgEl('circle', { class: 'prog', r: r + 5, stroke: c, transform: 'rotate(-90)' }));
+    g.appendChild(svgEl('circle', { class: 'body', r, fill: n.rank ? '#fff' : c, 'fill-opacity': n.rank ? 1 : n.kind === 'action' ? .85 : n.kind === 'centre' ? .12 : orch && n.kind === 'theme' ? .3 : .2, stroke: c }));
+    const mid = (cls, txt) => { const t = svgEl('text', { class: cls, 'text-anchor': 'middle', dy: '.35em' }); t.textContent = txt; g.appendChild(t); return t; };
+    if (out) {
+      if (n.rank) mid('rank', n.rank);
+      else if (orch && n.kind === 'theme') mid('count', n.active || '');
+      else if (n.kind === 'action') mid('check', orch ? (n.cls === 'done' ? '✓' : n.cls === 'waitme' ? '!' : '') : '✓');
+      const t = svgEl('text', { class: 'label', dy: '.35em' }); t.textContent = short(n.title, n.kind === 'theme' ? 30 : 38); g.appendChild(t);
     } else {
       const lines = wrap(n.title, n.kind === 'theme' ? 11 : 13), t = svgEl('text', { 'text-anchor': 'middle' });
       const lh = n.kind === 'theme' ? 13 : 16;
       lines.forEach((l, i) => { const ts = svgEl('tspan', { x: 0, y: (i - (lines.length - 1) / 2) * lh, dy: '.35em' }); ts.textContent = l; t.appendChild(ts); });
       g.appendChild(t);
     }
+    if (n.decisions) { const d = svgEl('text', { class: 'dec', x: -r * .72 - 4, y: -r * .72, 'text-anchor': 'end' }); d.textContent = '◆' + n.decisions; g.appendChild(d); }
     g.appendChild(svgEl('circle', { class: 'today', r: 5, cx: r * .72, cy: -r * .72 }));
-    const tip = svgEl('title'); tip.textContent = n.description || n.title; g.appendChild(tip);
+    const tip = svgEl('title'); tip.textContent = orch && n.kind === 'action' ? n.title + (n.next ? '\n→ ' + n.next : '') : (n.description || n.title); g.appendChild(tip);
     bindNode(g, n.id);
     gn.appendChild(g);
     els[n.id] = { g, link };
@@ -327,13 +393,14 @@ function rebuild() {
   refreshClasses(); draw();
 }
 function draw() {
-  for (const n of nodes) {
+  $('#graph').classList.toggle('far', orch && view.k < 0.62);
+  for (const n of V) {
     const e = els[n.id], p = pos[n.id]; if (!e) continue;
     e.g.setAttribute('transform', `translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`);
     if (e.link) { const q = pos[n.parent]; e.link.setAttribute('x1', q.x); e.link.setAttribute('y1', q.y); e.link.setAttribute('x2', p.x); e.link.setAttribute('y2', p.y); }
-    if (n.kind === 'action') {
-      const left = p.x < (pos[n.parent] || p).x - 4, t = e.g.querySelector('.label');
-      t.setAttribute('text-anchor', left ? 'end' : 'start'); t.setAttribute('x', left ? -19 : 19);
+    if (outside(n)) {
+      const left = p.x < (pos[n.parent] || p).x - 4, t = e.g.querySelector('.label'), off = radius(n) + 7;
+      t.setAttribute('text-anchor', left ? 'end' : 'start'); t.setAttribute('x', left ? -off : off);
     }
   }
   $('#world').setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.k})`);
@@ -348,19 +415,19 @@ function refreshClasses() {
     const e = els[n.id]; if (!e) continue;
     let dim = false;
     if (keep && !keep.has(n.id)) dim = true;
-    if (filter === 'todo' && n.status === 'done') dim = true;
-    if (filter === 'today' && !todaySet.has(n.id)) dim = true;
-    if (q && !norm(n.title + ' ' + n.description + ' ' + n.command).includes(q)) dim = true;
+    if (!orch && filter === 'todo' && n.status === 'done') dim = true;
+    if (!orch && filter === 'today' && !todaySet.has(n.id)) dim = true;
+    if (q && !norm(n.title + ' ' + (n.description || '') + ' ' + (n.command || '') + ' ' + (n.next || '')).includes(q) && !(orch && !outside(n))) dim = true;
     const c = e.g.classList;
     c.toggle('dim', dim); c.toggle('sel', n.id === selected);
-    c.toggle('done', n.status === 'done'); c.toggle('doing', n.status === 'doing');
+    c.toggle('done', !orch && n.status === 'done'); c.toggle('doing', !orch && n.status === 'doing');
     c.toggle('running', isRunning(n.id));
     e.g.querySelector('.today').style.display = hasToday(n.id) ? '' : 'none';
-    const chk = e.g.querySelector('.check'); if (chk) chk.style.display = n.status === 'done' ? '' : 'none';
+    const chk = e.g.querySelector('.check'); if (chk && !orch) chk.style.display = n.status === 'done' ? '' : 'none';
     if (e.link) e.link.classList.toggle('dim', dim);
     const prog = e.g.querySelector('.prog');
     if (prog) {
-      const acts = subtree(n.id).filter(i => byId[i].kind === 'action'), done = acts.filter(i => byId[i].status === 'done').length;
+      const acts = subtree(n.id).filter(i => byId[i].kind === 'action'), done = acts.filter(i => orch ? byId[i].cls === 'done' : byId[i].status === 'done').length;
       const len = 2 * Math.PI * (radius(n) + 5), part = acts.length ? done / acts.length : 0;
       prog.setAttribute('stroke-dasharray', `${len * part} ${len}`);
       prog.style.display = part ? '' : 'none';
@@ -400,25 +467,35 @@ svg.addEventListener('wheel', e => {
   view.x = e.clientX - w.x * k; view.y = e.clientY - w.y * k; view.k = k; draw();
 }, { passive: false });
 function fit() {
-  const xs = nodes.map(n => pos[n.id].x), ys = nodes.map(n => pos[n.id].y);
+  const xs = V.map(n => pos[n.id].x), ys = V.map(n => pos[n.id].y);
   const pad = 150, x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - 70, y1 = Math.max(...ys) + 70;
-  const left = $('#agenda').style.display === 'block' ? 290 : 0, right = selected ? 410 : 0;
+  const left = $('#agenda').style.display === 'block' ? 330 : 0, right = selected ? 410 : 0;
   const W = innerWidth - left - right, H = innerHeight - 60;
   view.k = Math.min(1.3, W / (x1 - x0), H / (y1 - y0));
   view.x = left + W / 2 - (x0 + x1) / 2 * view.k; view.y = 60 + H / 2 - (y0 + y1) / 2 * view.k; draw();
 }
 function select(id, center) {
-  selected = id; renderPanel(); refreshClasses();
-  if (id && center) { const p = pos[id], left = $('#agenda').style.display === 'block' ? 290 : 0; view.x = left + (innerWidth - 410 - left) / 2 - p.x * view.k; view.y = innerHeight / 2 - p.y * view.k; draw(); }
+  selected = id;
+  if (orch) { rebuild(); reheat(0.5); for (let i = 0; i < 60; i++) tick(); }
+  renderPanel(); refreshClasses();
+  if (id && center) { const p = pos[id], left = $('#agenda').style.display === 'block' ? 330 : 0; view.x = left + (innerWidth - 410 - left) / 2 - p.x * view.k; view.y = innerHeight / 2 - p.y * view.k; draw(); }
 }
 document.addEventListener('keydown', e => {
   const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
   if (e.key === 'Escape') { if (typing) document.activeElement.blur(); else select(null); }
   if (e.key === '/' && !typing) { e.preventDefault(); $('#search').focus(); }
 });
-$('#search').oninput = e => { query = e.target.value; refreshClasses(); };
+$('#search').oninput = e => { query = e.target.value; if (orch) { rebuild(); reheat(0.5); } else refreshClasses(); };
 $('#search').onkeydown = e => { if (e.key === 'Enter') { const q = norm(query), n = q && nodes.find(n => norm(n.title).includes(q)); if (n) select(n.id, true); } };
-$('#filters').onclick = e => { const f = e.target.dataset.f; if (!f) return; filter = f; document.querySelectorAll('#filters button').forEach(b => b.classList.toggle('on', b.dataset.f === f)); refreshClasses(); };
+function setFilters() {
+  const list = orch ? [['actif', 'Actif'], ['moi', 'À moi'], ['top', 'Ordre conseillé'], ['tout', 'Tout']] : [['all', 'Tout'], ['todo', 'À faire'], ['today', 'Aujourd’hui']];
+  if (!list.some(([k]) => k === filter)) filter = list[0][0];
+  $('#filters').innerHTML = list.map(([k, v]) => `<button data-f="${k}" class="${k === filter ? 'on' : ''}">${v}</button>`).join('');
+}
+$('#filters').onclick = e => {
+  const f = e.target.dataset.f; if (!f) return; filter = f; setFilters();
+  if (orch) { rebuild(); reheat(0.8); for (let i = 0; i < 120; i++) tick(); fit(); } else refreshClasses();
+};
 $('#focusBtn').onclick = e => { focus = !focus; e.target.classList.toggle('on', focus); refreshClasses(); };
 $('#fitBtn').onclick = fit;
 $('#agendaBtn').onclick = () => { const a = $('#agenda'); a.style.display = a.style.display === 'block' ? 'none' : 'block'; };
@@ -430,6 +507,7 @@ function calendarLink(n) {
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(n.title) + '&details=' + encodeURIComponent(details);
 }
 function renderPanel() {
+  if (orch) return renderPanelOrch();
   const el = $('#panel'), n = byId[selected];
   if (!n) { el.style.display = 'none'; return; }
   el.style.display = 'block';
@@ -502,7 +580,7 @@ function renderPh() {
   const n = byId[selected], box = $('#pPh'); if (!n || !box) return;
   n.values ||= {};
   box.innerHTML = placeholders(n.command).map(p => `<div><span>${esc(p)}</span><input data-ph="${esc(p)}" value="${esc(n.values[p] || '')}"></div>`).join('');
-  box.querySelectorAll('input').forEach(i => i.oninput = () => { n.values[i.dataset.ph] = i.value; save(); });
+  box.querySelectorAll('input').forEach(i => i.oninput = () => { n.values[i.dataset.ph] = i.value; orch ? saveOverlay(n) : save(); });
 }
 const filled = n => String(n.command || '').replace(/\{([^{}]+)\}/g, (m, k) => (n.values && n.values[k] && n.values[k].trim()) || m);
 async function launch(n) {
@@ -510,9 +588,10 @@ async function launch(n) {
   if (missing.length) { const i = $(`#pPh input[data-ph="${CSS.escape(missing[0])}"]`); if (i) { i.focus(); i.style.borderColor = 'var(--amber)'; } return; }
   if (!String(n.command || '').trim()) { $('#pCmd').focus(); return; }
   try {
-    await api('/api/data', 'PUT', { nodes });           // la commande lancée est celle enregistrée
+    if (orch) await api('/api/overlay', 'PUT', { id: n.id, command: n.command, values: n.values });
+    else await api('/api/data', 'PUT', { nodes });           // la commande lancée est celle enregistrée
     await api('/api/trigger', 'POST', { id: n.id, values: n.values });
-    if (n.status === 'todo') { n.status = 'doing'; save(); }
+    if (!orch && n.status === 'todo') { n.status = 'doing'; save(); }
     await pollRuns(); renderPanel();
   } catch (e) { alert('Lancement impossible : ' + e.message); }
 }
@@ -534,17 +613,123 @@ async function pollRuns() {
   } catch { setOnline(false); }
 }
 
+// ---------- Mode orchestrateur ----------
+const link = (u, label) => /^https?:\/\//.test(u || '') ? `<a class="lnk" target="_blank" rel="noopener" href="${esc(u)}">${esc(label)}</a>` : '';
+const fmtWhen = iso => { const d = new Date(iso); return fmtDay(d) + ' · ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
+const fmtDue = s => { const d = new Date(s + 'T00:00'); return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); };
+let overlayTimer;
+function saveOverlay(n) { clearTimeout(overlayTimer); overlayTimer = setTimeout(() => api('/api/overlay', 'PUT', { id: n.id, command: n.command, values: n.values }).catch(() => setOnline(false)), 350); }
+function taskRow(a) {
+  const meta = [a.statut, a.due ? 'échéance ' + fmtDue(a.due) : '', a.owner].filter(Boolean).join(' · ');
+  return `<div class="sug" data-go="${esc(a.id)}">${a.rank ? `<b class="n">${a.rank}</b>` : ''}<div><div class="tt">${a.cls === 'done' ? '✓ ' : ''}${esc(a.title)}</div><div class="muted small">${esc(meta)}</div></div></div>`;
+}
+function calendarLinkOrch(n) {
+  const details = [n.next ? 'Prochaine action : ' + n.next : '', n.blocage ? 'Blocage : ' + n.blocage : '', n.id].filter(Boolean).join('\n\n');
+  let u = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(n.title) + '&details=' + encodeURIComponent(details);
+  const day = n.due && n.due >= new Date().toISOString().slice(0, 10) ? new Date(n.due + 'T00:00') : new Date();
+  const f = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  return u + '&dates=' + f(day) + '/' + f(new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1));
+}
+function commandBlock(n) {
+  return `<label>Commande envoyée à l’agent</label><textarea id="pCmd" rows="4" class="cmd">${esc(n.command)}</textarea>
+    <div class="ph" id="pPh"></div>
+    <div class="row" style="margin-top:10px"><button class="primary" id="pRun">▶ Lancer l’agent</button><button id="pCopy">Copier</button></div>
+    <div id="pRuns"></div>`;
+}
+function renderPanelOrch() {
+  const el = $('#panel'), n = byId[selected];
+  if (!n) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  const crumb = ancestors(n.id).reverse().map(a => `<a data-go="${esc(a)}">${esc(byId[a].title)}</a>`).join(' › ');
+  let h = `<div class="crumb">${crumb || '&nbsp;'}</div><h2 class="ro">${esc(n.title)}</h2>`;
+  if (n.kind === 'action') {
+    h += `<div class="row"><span class="chip s-${n.cls}">${esc(n.statut || 'Sans statut')}</span><span class="chip plain">P${n.prio}</span>${n.owner ? `<span class="chip plain">${esc(n.owner)}</span>` : ''}${n.due ? `<span class="chip ${n.late ? 'late' : 'plain'}">échéance ${esc(fmtDue(n.due))}</span>` : ''}<span class="muted small">${esc(n.id)}</span></div>`;
+    if (n.cls !== 'done' && n.reasons && n.reasons.length) h += `<div class="why">${n.rank ? `<b>N° ${n.rank} dans l’ordre conseillé.</b> ` : ''}${esc(n.reasons.join(' · '))}</div>`;
+    if (n.next) h += `<label>Prochaine action</label><div class="next">${esc(n.next)}</div>`;
+    if (n.blocage) h += `<div class="block"><b>Blocage :</b> ${esc(n.blocage)}</div>`;
+    if (n.timeline.length) h += `<label>Ce qui a été fait</label><div class="tl">${[...n.timeline].reverse().map(t => `<div>${esc(t)}</div>`).join('')}</div>`;
+    if (n.confirmation) h += `<div class="muted small" style="margin-top:6px">${esc(n.confirmation)}</div>`;
+    const links = [link(n.preuve, 'Preuve'), link(n.document, 'Document')].filter(Boolean).join(' · ');
+    h += `<div class="small" style="margin-top:8px">${links}${n.maj ? `<span class="muted">${links ? ' · ' : ''}mis à jour le ${esc(n.maj)}${n.source ? ' · source ' + esc(n.source) : ''}</span>` : ''}</div>`;
+    if (n.cls !== 'done') h += commandBlock(n);
+    const evs = eventsFor(n.parent);
+    h += `<label>Agenda</label>${evs.length ? evs.slice(0, 4).map(ev => `<div class="ev"><span class="t">${esc(fmtDay(ev.start))} · ${esc(fmtTime(ev))}</span> ${esc(ev.summary)}</div>`).join('') : '<div class="muted small">Aucun créneau à venir pour ce projet.</div>'}
+      ${n.cls !== 'done' ? `<div class="row" style="margin-top:8px"><a class="btn" target="_blank" rel="noopener" href="${esc(calendarLinkOrch(n))}">Créer l’événement dans l’agenda</a></div>` : ''}`;
+  } else if (n.kind === 'routine') {
+    h += `<div class="row"><span class="chip ${n.enabled ? 's-scheduled' : 's-done'}">${n.workflow ? 'Workflow sur commande' : n.enabled ? 'Routine active' : 'Désactivée'}</span>${n.calendrier && !n.workflow ? `<span class="chip plain">${esc(n.calendrier)}</span>` : ''}</div>`;
+    if (n.alert) h += `<div class="block"><b>À regarder :</b> ${esc(n.alert)}</div>`;
+    if (n.nextRun) h += `<label>Prochain passage prévu</label><div class="next">${esc(fmtWhen(n.nextRun))}</div>`;
+    h += `<div class="small muted" style="margin-top:8px">${esc(n.etat || '')}${n.notes ? '<br>' + esc(n.notes) : ''}</div>`;
+    if (n.url) h += `<div class="row" style="margin-top:10px"><a class="btn" target="_blank" rel="noopener" href="${esc(n.url)}">Ouvrir la routine dans Claude</a></div>`;
+    if (n.workflow && n.command) h += commandBlock(n);
+    if (n.runs.length) h += `<label>Derniers passages</label><div class="tl">${n.runs.map(r => `<div><span class="chip ${/^OK/i.test(r.resultat) ? 'ok' : 'error'}">${esc(r.resultat || '?')}</span> <span class="muted small">${esc(fmtWhen(r.at))}</span><br>${esc(r.actions)}${link(r.preuve, ' → preuve')}</div>`).join('')}</div>`;
+  } else {
+    const acts = subtree(n.id).map(i => byId[i]).filter(a => a.kind === 'action');
+    const open = acts.filter(a => a.cls !== 'done').sort((a, b) => b.score - a.score), done = acts.filter(a => a.cls === 'done');
+    const rts = subtree(n.id).map(i => byId[i]).filter(a => a.kind === 'routine');
+    h += `<div class="muted small">${n.description ? esc(n.description) + '<br>' : ''}${acts.length ? `${open.length} tâche${open.length > 1 ? 's' : ''} active${open.length > 1 ? 's' : ''} · ${done.length} déjà faite${done.length > 1 ? 's' : ''}` : ''}</div>`;
+    const decs = (O.decisions || []).filter(d => d.node && subtree(n.id).includes(d.node));
+    if (decs.length) h += '<label>Décisions en attente</label>' + decs.map(decisionRow).join('');
+    if (open.length && n.kind !== 'centre') h += '<label>À faire, par ordre conseillé</label>' + open.map(taskRow).join('');
+    if (rts.length) h += '<label>Routines</label>' + rts.map(r => `<div class="sug" data-go="${esc(r.id)}"><div><div class="tt">${esc(r.title)}</div><div class="muted small">${esc(r.alert || (r.nextRun ? 'prochain passage ' + fmtWhen(r.nextRun) : r.workflow ? 'sur commande' : 'désactivée'))}</div></div></div>`).join('');
+    if (done.length && n.kind !== 'centre') h += `<label>Déjà fait (${done.length})</label>` + done.map(taskRow).join('');
+    const evs = events.filter(ev => ev.node && subtree(n.id).includes(ev.node));
+    if (evs.length) h += '<label>Agenda</label>' + evs.slice(0, 5).map(ev => `<div class="ev"><span class="t">${esc(fmtDay(ev.start))} · ${esc(fmtTime(ev))}</span> ${esc(ev.summary)}</div>`).join('');
+  }
+  el.innerHTML = h;
+  el.querySelectorAll('[data-go]').forEach(a => a.onclick = () => select(a.dataset.go, true));
+  const cmd = el.querySelector('#pCmd');
+  if (cmd) {
+    cmd.oninput = () => { n.command = cmd.value; saveOverlay(n); renderPh(); };
+    el.querySelector('#pRun').onclick = () => launch(n);
+    el.querySelector('#pCopy').onclick = e => { navigator.clipboard.writeText(filled(n)); e.target.textContent = 'Copié'; setTimeout(() => e.target.textContent = 'Copier', 1200); };
+    renderPh(); renderRuns();
+  }
+}
+const decisionRow = d => `<div class="ev"${d.node ? ` data-go="${esc(d.node)}" style="cursor:pointer"` : ''}><span class="chip s-waitme">${esc(d.type || 'À voir')}</span> <b>${esc(d.entite)}</b><div style="margin-top:4px">${esc(d.resume)}</div>${d.action ? `<div class="muted small" style="margin-top:4px">Par défaut : ${esc(d.action)}</div>` : ''}</div>`;
+function renderSide() {
+  const el = $('#agenda'), st = O.stats || {};
+  let h = `<div class="row" style="justify-content:space-between"><b>À faire maintenant</b><button class="ghost" id="agClose">✕</button></div>
+    <div class="muted small">${st.active} tâches actives · ${st.late} en retard · ${st.waitme} attendent ta décision</div><div style="margin-top:10px">`;
+  for (const s of O.suggestions) { const n = byId[s.id]; if (!n) continue; h += `<div class="sug" data-go="${esc(n.id)}"><b class="n">${s.rank}</b><div><div class="tt">${esc(short(n.title, 90))}</div><div class="muted small">${esc(n.projet)}${s.reasons.length ? ' — ' + esc(s.reasons.join(' · ')) : ''}</div></div></div>`; }
+  h += '</div>';
+  if (O.decisions.length) h += `<div class="day">Décisions en attente · liste du ${esc(O.decisionsDate)}</div>` + O.decisions.map(decisionRow).join('');
+  const rts = nodes.filter(n => n.kind === 'routine' && (n.nextRun || n.alert)).sort((a, b) => (a.alert ? 0 : 1) - (b.alert ? 0 : 1) || String(a.nextRun).localeCompare(String(b.nextRun)));
+  if (rts.length) h += '<div class="day">Routines</div>' + rts.map(r => `<div class="ev" data-go="${esc(r.id)}" style="cursor:pointer">${esc(r.title)}<div class="${r.alert ? 'danger' : 'muted'} small">${esc(r.alert || '')}${r.alert && r.nextRun ? ' · ' : ''}${r.nextRun ? 'prochain passage ' + esc(fmtWhen(r.nextRun)) : ''}</div></div>`).join('');
+  h += '<div class="day">Agenda</div>';
+  if (!O.agenda.configured) h += '<div class="muted small">Agenda non relié (Réglages).</div>';
+  else if (O.agenda.error) h += `<div class="danger small">${esc(O.agenda.error)}</div>`;
+  else { const soon = events.filter(ev => (new Date(ev.start) - Date.now()) < 2 * 864e5); h += soon.length ? soon.map(ev => `<div class="ev"${ev.node ? ` data-go="${esc(ev.node)}" style="cursor:pointer"` : ''}><span class="t">${esc(fmtDay(ev.start))} · ${esc(fmtTime(ev))}</span> ${esc(ev.summary)}${ev.node && byId[ev.node] ? `<a>→ ${esc(byId[ev.node].title)}</a>` : ''}</div>`).join('') : '<div class="muted small">Rien d’ici demain soir.</div>'; }
+  if (O.journal.length) h += '<div class="day">Journal des routines</div>' + O.journal.slice(0, 12).map(j => `<div class="ev"><span class="t">${esc(fmtWhen(j.at))}</span> <span class="chip ${/^OK/i.test(j.resultat) ? 'ok' : 'error'}">${esc(j.routine)} ${esc(j.resultat)}</span><div class="small">${esc(short(j.actions || '', 140))}</div></div>`).join('');
+  el.innerHTML = h;
+  el.querySelector('#agClose').onclick = () => { el.style.display = 'none'; };
+  el.querySelectorAll('[data-go]').forEach(a => a.onclick = () => select(a.dataset.go, true));
+}
+async function loadOrchestre(fresh) {
+  const data = await api('/api/orchestre' + (fresh ? '?frais=1' : ''));
+  if (!data.configured) return false;
+  if (data.error) { const b = $('#banner'); b.style.display = 'block'; b.textContent = data.error; if (!orch) return false; return true; }
+  $('#banner').style.display = 'none';
+  O = data; nodes = data.nodes; events = data.events || [];
+  if (selected && !nodes.some(n => n.id === selected)) selected = null;
+  return true;
+}
+async function refreshOrchestre(fresh) {
+  try { if (await loadOrchestre(fresh)) { rebuild(); reheat(0.3); renderSide(); if (!/INPUT|TEXTAREA/.test(document.activeElement.tagName)) renderPanel(); } } catch { setOnline(false); }
+}
+$('#refreshBtn').onclick = () => refreshOrchestre(true);
+
 // ---------- Réglages ----------
 async function openSettings() {
   config = await api('/api/config');
-  $('#cfgIcs').value = config.icsUrl || ''; $('#cfgCwd').value = config.cwd || ''; $('#cfgLauncher').value = (config.launcher || []).join('\n');
+  $('#cfgIcs').value = config.icsUrl || ''; $('#cfgOrch').value = config.orchestreUrl || ''; $('#cfgCwd').value = config.cwd || ''; $('#cfgLauncher').value = (config.launcher || []).join('\n');
   $('#settings').showModal();
 }
 $('#settingsBtn').onclick = openSettings;
 $('#cfgCancel').onclick = () => $('#settings').close();
 $('#cfgSave').onclick = async () => {
-  await api('/api/config', 'PUT', { icsUrl: $('#cfgIcs').value, cwd: $('#cfgCwd').value, launcher: $('#cfgLauncher').value.split('\n').map(s => s.trim()).filter(Boolean) });
-  $('#settings').close(); loadAgenda();
+  await api('/api/config', 'PUT', { icsUrl: $('#cfgIcs').value, orchestreUrl: $('#cfgOrch').value, cwd: $('#cfgCwd').value, launcher: $('#cfgLauncher').value.split('\n').map(s => s.trim()).filter(Boolean) });
+  $('#settings').close(); location.reload();
 };
 
 // ---------- Démarrage ----------
@@ -554,13 +739,20 @@ $('#cfgSave').onclick = async () => {
   for (let i = 0; i < 160; i++) g.appendChild(svgEl('circle', { class: 'star', cx: (rnd() * 100) + '%', cy: (rnd() * 100) + '%', r: rnd() * 1.1 + .2, opacity: rnd() * .5 + .1 }));
 })();
 (async function start() {
-  try { nodes = (await api('/api/data')).nodes; }
-  catch { setOnline(false); return; }
-  index(); initialLayout();
-  alpha = 1; for (let i = 0; i < 260; i++) tick();   // la constellation arrive déjà posée
-  rebuild(); fit(); loop();
+  try {
+    orch = await loadOrchestre();
+    if (!orch) nodes = (await api('/api/data')).nodes;
+  } catch { setOnline(false); return; }
+  setFilters(); index(); computeVisible(); initialLayout();
+  alpha = 1; for (let i = 0; i < 300; i++) tick();   // la constellation arrive déjà posée
+  rebuild();
+  if (orch) {
+    $('#agendaBtn').textContent = 'À faire'; $('#refreshBtn').style.display = ''; $('#legend').style.display = 'flex'; $('#hint').style.display = 'none';
+    $('#agenda').style.display = 'block'; renderSide();
+    setInterval(() => refreshOrchestre(false), 2 * 60000);
+  } else { loadAgenda(); setInterval(loadAgenda, 5 * 60000); }
+  fit(); loop();
   pollRuns(); setInterval(pollRuns, 2000);
-  loadAgenda(); setInterval(loadAgenda, 5 * 60000);
   addEventListener('resize', draw);
 })();
 </script>

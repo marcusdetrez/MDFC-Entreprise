@@ -19,6 +19,8 @@ const DEFAULT_CONFIG = {
   cwd: '',
   // Adresse secrète iCal de l'agenda (Google Agenda > Paramètres > Adresse secrète au format iCal).
   icsUrl: '',
+  // Adresse de l'application Web Apps Script du classeur de l'orchestrateur (avec ?token=…).
+  orchestreUrl: '',
 };
 
 function readConfig() {
@@ -30,6 +32,35 @@ function writeJson(file, obj) {
   const tmp = file + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(obj, null, 2) + '\n');
   fs.renameSync(tmp, file);
+}
+
+// ---------- Orchestrateur (classeur Google) ----------
+const orchestre = require('./orchestre.js');
+const OVERLAY = path.join(DIR, 'overlay.local.json');
+const ORCH_FILE = path.join(DIR, 'orchestre.local.json');
+const readOverlay = () => { try { return JSON.parse(fs.readFileSync(OVERLAY, 'utf8')); } catch { return {}; } };
+let orchCache = { at: 0, url: '', tabs: null };
+let orchNodes = null; // dernières bulles construites, pour le lancement des agents
+async function getOrchestre() {
+  const { orchestreUrl } = readConfig();
+  let tabs = null;
+  if (orchestreUrl) {
+    if (orchCache.url !== orchestreUrl || Date.now() - orchCache.at > 120000) {
+      const res = await fetch(orchestreUrl, { redirect: 'follow' });
+      const text = await res.text();
+      let json; try { json = JSON.parse(text); } catch { throw new Error('Le classeur n’a pas répondu en JSON : vérifie le déploiement Apps Script (accès « tout le monde »).'); }
+      if (json.error) throw new Error('Classeur : ' + json.error);
+      orchCache = { at: Date.now(), url: orchestreUrl, tabs: json };
+    }
+    tabs = orchCache.tabs;
+  } else if (fs.existsSync(ORCH_FILE)) tabs = JSON.parse(fs.readFileSync(ORCH_FILE, 'utf8'));
+  if (!tabs) { orchNodes = null; return { configured: false }; }
+  let events = [], agenda = { configured: false };
+  try { agenda = await getAgenda(); events = agenda.events; } catch (e) { agenda = { configured: true, error: String(e.message) }; }
+  const out = orchestre.build(tabs, { events, overlay: readOverlay() });
+  orchNodes = out.nodes;
+  out.agenda = { configured: agenda.configured, error: agenda.error };
+  return out;
 }
 
 // ---------- Agents ----------
@@ -231,15 +262,16 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req), cfg = readConfig();
       if (typeof b.icsUrl === 'string') cfg.icsUrl = b.icsUrl.trim();
       if (typeof b.cwd === 'string') cfg.cwd = b.cwd.trim();
+      if (typeof b.orchestreUrl === 'string') cfg.orchestreUrl = b.orchestreUrl.trim();
       if (Array.isArray(b.launcher) && b.launcher.length && b.launcher.every(x => typeof x === 'string')) cfg.launcher = b.launcher;
       writeJson(CONFIG, cfg);
-      agendaCache.at = 0;
+      agendaCache.at = 0; orchCache.at = 0;
       return send(res, 200, cfg);
     }
     if (req.method === 'GET' && url.pathname === '/api/runs') return send(res, 200, runs.map(publicRun));
     if (req.method === 'POST' && url.pathname === '/api/trigger') {
       const b = await readBody(req);
-      const node = readData().nodes.find(n => n.id === b.id);
+      const node = (orchNodes || readData().nodes).find(n => n.id === b.id);
       if (!node) return send(res, 404, { error: 'bulle introuvable' });
       if (!(node.command || '').trim()) return send(res, 400, { error: 'cette bulle n’a pas de commande' });
       return send(res, 200, publicRun(startRun(node, b.values)));
@@ -248,6 +280,21 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req);
       const run = runs.find(r => r.runId === b.runId);
       if (run && run.status === 'running' && run.proc) { run.stopped = true; run.proc.kill(); }
+      return send(res, 200, { ok: true });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/orchestre') {
+      if (url.searchParams.get('frais')) orchCache.at = 0;
+      try { return send(res, 200, await getOrchestre()); }
+      catch (e) { return send(res, 200, { configured: true, error: String(e.message), nodes: [] }); }
+    }
+    if (req.method === 'PUT' && url.pathname === '/api/overlay') {
+      const b = await readBody(req), all = readOverlay();
+      if (typeof b.id !== 'string') return send(res, 400, { error: 'format invalide' });
+      all[b.id] = { ...all[b.id], ...(typeof b.command === 'string' ? { command: b.command } : {}), ...(b.values && typeof b.values === 'object' ? { values: b.values } : {}) };
+      if (b.reset) delete all[b.id].command;
+      writeJson(OVERLAY, all);
+      const n = orchNodes && orchNodes.find(x => x.id === b.id);
+      if (n) { if (typeof b.command === 'string') n.command = b.command; if (b.values) n.values = b.values; }
       return send(res, 200, { ok: true });
     }
     if (req.method === 'GET' && url.pathname === '/api/agenda') {

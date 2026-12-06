@@ -1,0 +1,7 @@
+{
+  "name": "constellation",
+  "private": true,
+  "description": "Vue en constellation des activites et des agents (serveur local, sans dependance)",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

@@ -4,7 +4,8 @@ Vue en constellation de mes activités : chaque bulle dit ce qu'il y a à faire 
 
 ## Lancer
 
-Double-clic sur `Constellation.command` (Mac). Il faut Node.js 18 ou plus.
+Double-clic sur `Constellation.command` (Mac) ou `Constellation.bat` (Windows). Il faut Node.js 18 ou plus.
+Depuis VS Code : ouvrir le dossier `constellation`, puis dans le terminal `npm start` et aller sur http://localhost:4317.
 Au premier lancement, macOS peut demander une confirmation : clic droit → Ouvrir.
 
 ## Ce que fait chaque fichier

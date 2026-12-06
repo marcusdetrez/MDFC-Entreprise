@@ -33,7 +33,13 @@ function writeJson(file, obj) {
 }
 
 // ---------- Agents ----------
-const runs = []; // { runId, nodeId, title, prompt, status, started, ended, output, proc }
+const RUNS = path.join(DIR, 'runs.local.json');
+let runs = []; // { runId, nodeId, title, prompt, status, started, ended, output, proc }
+try {
+  runs = JSON.parse(fs.readFileSync(RUNS, 'utf8'));
+  runs.forEach(r => { if (r.status === 'running') { r.status = 'stopped'; r.ended = r.ended || r.started; } });
+} catch { /* pas encore d'historique */ }
+const persistRuns = () => { try { writeJson(RUNS, runs.map(publicRun)); } catch { /* l'historique reste en mémoire */ } };
 const MAX_OUT = 60000;
 
 function publicRun(r) {
@@ -74,17 +80,20 @@ function startRun(node, values) {
       append(err.code === 'ENOENT'
         ? `Commande introuvable : « ${cmd} ». Vérifie le lanceur dans les réglages.`
         : String(err.message));
+      persistRuns();
     });
     proc.on('close', code => {
       if (run.status !== 'running') return;
       run.status = code === 0 ? 'ok' : (run.stopped ? 'stopped' : 'error');
       run.ended = Date.now();
+      persistRuns();
     });
   } catch (err) {
     run.status = 'error'; run.ended = Date.now(); append(String(err.message));
   }
   runs.push(run);
-  if (runs.length > 100) runs.splice(0, runs.length - 100);
+  if (runs.length > 300) runs.splice(0, runs.length - 300);
+  persistRuns();
   return run;
 }
 

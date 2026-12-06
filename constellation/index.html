@@ -81,7 +81,8 @@
   .ph { margin-top: 8px; display: grid; gap: 6px; }
   .ph span { color: var(--muted); font-size: 12px; }
   .run { border: 1px solid var(--line); border-radius: 10px; margin-top: 8px; overflow: hidden; }
-  .run header { display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: var(--panel2); font-size: 12px; }
+  .run summary { cursor: pointer; list-style: none; } .when { white-space: nowrap; }
+  .run summary { display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: var(--panel2); font-size: 12px; }
   .run pre { margin: 0; padding: 10px; max-height: 260px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 12px; font-family: ui-monospace, Menlo, monospace; }
   .chip { border-radius: 99px; padding: 1px 9px; font-size: 11px; font-weight: 600; }
   .chip.running { background: #173a30; color: var(--green); } .chip.ok { background: #1c2d52; color: var(--accent); }
@@ -442,13 +443,14 @@ function renderPanel() {
   h += `</div>
     <label>Ce qu’il y a à faire</label><textarea id="pDesc" rows="3">${esc(n.description)}</textarea>`;
   if (n.kind === 'action') {
-    h += `<label>Étapes</label><div id="pSteps">${(n.steps || []).map((s, i) => `<div class="step ${s.done ? 'done' : ''}"><input type="checkbox" data-i="${i}" ${s.done ? 'checked' : ''}><input type="text" data-i="${i}" value="${esc(s.t)}"><button data-del="${i}" title="Retirer">✕</button></div>`).join('')}</div>
+    h += `<label>Étapes</label><div id="pSteps">${(n.steps || []).map((s, i) => `<div class="step ${s.done ? 'done' : ''}"><input type="checkbox" data-i="${i}" ${s.done ? 'checked' : ''}><input type="text" data-i="${i}" value="${esc(s.t)}">${s.done && s.at ? `<span class="muted small when">${fmtDate(s.at)}</span>` : ''}<button data-del="${i}" title="Retirer">✕</button></div>`).join('')}</div>
       <button class="ghost small" id="pAddStep">+ étape</button>
       <label>Commande envoyée à l’agent</label><textarea id="pCmd" rows="3" class="cmd">${esc(n.command)}</textarea>
       <div class="ph" id="pPh"></div>
       <div class="row" style="margin-top:10px"><button class="primary" id="pRun">▶ Lancer l’agent</button><button id="pCopy">Copier</button></div>
       <div id="pRuns"></div>`;
   }
+  if (n.kind !== 'action') h += actionsList(n);
   h += `<label>Agenda</label>
     ${evs.length ? evs.slice(0, 5).map(ev => `<div class="ev"><span class="t">${esc(fmtDay(ev.start))} · ${esc(fmtTime(ev))}</span> ${esc(ev.summary)}</div>`).join('') : '<div class="muted small">Aucun créneau à venir pour cette bulle.</div>'}
     <div class="row" style="margin-top:8px"><a class="btn" target="_blank" rel="noopener" href="${esc(calendarLink(n))}">Planifier dans l’agenda</a></div>
@@ -462,10 +464,10 @@ function renderPanel() {
   el.querySelectorAll('[data-go]').forEach(a => a.onclick = () => select(a.dataset.go, true));
   const bind = (sel, key, relabel) => { const i = el.querySelector(sel); if (!i) return; i.oninput = () => { n[key] = i.value; save(); if (key === 'command') renderPh(); }; if (relabel) i.onchange = () => { linkEvents(); rebuild(); }; };
   bind('#pTitle', 'title', true); bind('#pDesc', 'description'); bind('#pCmd', 'command'); bind('#pAgenda', 'agenda', true);
-  el.querySelectorAll('[data-status]').forEach(b => b.onclick = () => { n.status = b.dataset.status; save(); renderPanel(); refreshClasses(); });
+  el.querySelectorAll('[data-status]').forEach(b => b.onclick = () => { n.status = b.dataset.status; n.doneAt = n.status === 'done' ? Date.now() : null; save(); renderPanel(); refreshClasses(); });
   const steps = el.querySelector('#pSteps');
   if (steps) {
-    steps.querySelectorAll('input[type=checkbox]').forEach(c => c.onchange = () => { n.steps[c.dataset.i].done = c.checked; c.parentNode.classList.toggle('done', c.checked); save(); });
+    steps.querySelectorAll('input[type=checkbox]').forEach(c => c.onchange = () => { const s = n.steps[c.dataset.i]; s.done = c.checked; s.at = c.checked ? Date.now() : null; save(); renderPanel(); });
     steps.querySelectorAll('input[type=text]').forEach(t => t.oninput = () => { n.steps[t.dataset.i].t = t.value; save(); });
     steps.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { n.steps.splice(b.dataset.del, 1); save(); renderPanel(); });
     el.querySelector('#pAddStep').onclick = () => { (n.steps ||= []).push({ t: '', done: false }); save(); renderPanel(); const all = $('#pSteps').querySelectorAll('input[type=text]'); all[all.length - 1].focus(); };
@@ -483,6 +485,18 @@ function renderPanel() {
     nodes = nodes.filter(x => !gone.has(x.id)); gone.forEach(i => delete pos[i]);
     save(); selected = n.parent; rebuild(); renderPanel(); reheat(0.4);
   };
+}
+const fmtDate = t => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+function actionsList(n) {
+  const acts = subtree(n.id).map(i => byId[i]).filter(a => a.kind === 'action');
+  if (!acts.length) return '';
+  const row = a => {
+    const st = (a.steps || []), d = st.filter(s => s.done).length, nb = runs.filter(r => r.nodeId === a.id).length;
+    const info = [a.status === 'done' && a.doneAt ? 'fait le ' + fmtDate(a.doneAt) : '', st.length ? d + '/' + st.length + ' étapes' : '', nb ? nb + ' lancement' + (nb > 1 ? 's' : '') : ''].filter(Boolean).join(' · ');
+    return `<div class="ev"><a data-go="${esc(a.id)}" style="font-size:13px">${a.status === 'done' ? '✓ ' : a.status === 'doing' ? '◐ ' : '○ '}${esc(a.title)}</a><span class="muted small">${esc(info)}</span></div>`;
+  };
+  const done = acts.filter(a => a.status === 'done'), open = acts.filter(a => a.status !== 'done');
+  return (open.length ? '<label>À faire et en cours</label>' + open.map(row).join('') : '') + (done.length ? '<label>Déjà fait</label>' + done.map(row).join('') : '');
 }
 function renderPh() {
   const n = byId[selected], box = $('#pPh'); if (!n || !box) return;
@@ -504,10 +518,11 @@ async function launch(n) {
 }
 function renderRuns() {
   const box = $('#pRuns'); if (!box) return;
-  const mine = runs.filter(r => r.nodeId === selected).reverse().slice(0, 3);
+  const mine = runs.filter(r => r.nodeId === selected).reverse().slice(0, 30);
+  const openIds = new Set([...box.querySelectorAll('details[open]')].map(d => d.dataset.id));
   const label = { running: 'En cours', ok: 'Terminé', error: 'Erreur', stopped: 'Arrêté' };
   const prev = [...box.querySelectorAll('pre')].map(p => p.scrollTop);
-  box.innerHTML = mine.map(r => `<div class="run"><header><span class="chip ${r.status}">${label[r.status]}</span><span class="muted">${new Date(r.started).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span><span style="flex:1"></span>${r.status === 'running' ? `<button data-stop="${r.runId}" class="small">Arrêter</button>` : ''}</header><pre>${esc(r.output || (r.status === 'running' ? 'L’agent travaille…' : '(aucune sortie)'))}</pre></div>`).join('');
+  box.innerHTML = (mine.length ? '<label>Historique des lancements</label>' : '') + mine.map((r, i) => `<details class="run" data-id="${r.runId}" ${i === 0 || openIds.has(r.runId) ? 'open' : ''}><summary><span class="chip ${r.status}">${label[r.status]}</span><span class="muted">${fmtDate(r.started)} · ${new Date(r.started).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span><span style="flex:1"></span>${r.status === 'running' ? `<button data-stop="${r.runId}" class="small">Arrêter</button>` : ''}</summary><div class="muted small cmd" style="padding:8px 10px 0">${esc(r.prompt)}</div><pre>${esc(r.output || (r.status === 'running' ? 'L’agent travaille…' : '(aucune sortie)'))}</pre></details>`).join('');
   box.querySelectorAll('pre').forEach((p, i) => { p.scrollTop = prev[i] ?? p.scrollHeight; });
   box.querySelectorAll('[data-stop]').forEach(b => b.onclick = () => api('/api/stop', 'POST', { runId: b.dataset.stop }).then(pollRuns));
 }

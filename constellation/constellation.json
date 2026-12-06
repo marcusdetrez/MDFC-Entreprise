@@ -1,0 +1,706 @@
+{
+  "nodes": [
+    {
+      "id": "moi",
+      "parent": null,
+      "kind": "centre",
+      "title": "Marcus",
+      "description": "Le centre de la constellation. Chaque grande bulle est un domaine, chaque petite bulle une action précise à lancer.",
+      "steps": [],
+      "command": "",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "mes",
+      "parent": "moi",
+      "kind": "domaine",
+      "title": "MES",
+      "description": "Tout ce qui concerne MES : communication, prospection, projets et pilotage.",
+      "steps": [],
+      "command": "",
+      "agenda": "MES",
+      "status": "todo"
+    },
+    {
+      "id": "mes-com",
+      "parent": "mes",
+      "kind": "theme",
+      "title": "Communication de MES",
+      "description": "Présence de MES sur les réseaux : vidéos, posts, planning de publication.",
+      "steps": [],
+      "command": "",
+      "agenda": "com MES",
+      "status": "todo"
+    },
+    {
+      "id": "mes-reel",
+      "parent": "mes-com",
+      "kind": "action",
+      "title": "Reel de la semaine",
+      "description": "Produire un reel en motion design pour le compte MES, à partir d’un brief ou d’un contenu existant.",
+      "steps": [
+        {
+          "t": "Donner le brief ou l’ID du contenu",
+          "done": false
+        },
+        {
+          "t": "L’agent monte le reel et passe le contrôle anti-slop",
+          "done": false
+        },
+        {
+          "t": "Valider le rendu avant publication",
+          "done": false
+        }
+      ],
+      "command": "OK REEL | {ID du contenu ou brief} | MES",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "mes-clip",
+      "parent": "mes-com",
+      "kind": "action",
+      "title": "Clips vidéo",
+      "description": "Découper une vidéo longue en clips courts, avec descriptions, puis préparer le brouillon Metricool.",
+      "steps": [
+        {
+          "t": "Fournir la vidéo ou le dossier Drive",
+          "done": false
+        },
+        {
+          "t": "L’agent monte les clips et rédige les descriptions",
+          "done": false
+        },
+        {
+          "t": "Valider le brouillon Metricool",
+          "done": false
+        }
+      ],
+      "command": "OK CLIP | {vidéo ou dossier Drive}",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "mes-linkedin",
+      "parent": "mes-com",
+      "kind": "action",
+      "title": "Meilleurs posts → vidéos",
+      "description": "Classer les posts LinkedIn de MES qui ont le mieux marché et en tirer des variations vidéo.",
+      "steps": [
+        {
+          "t": "Choisir la période",
+          "done": false
+        },
+        {
+          "t": "Lire le classement",
+          "done": false
+        },
+        {
+          "t": "Choisir les variations à scripter",
+          "done": false
+        }
+      ],
+      "command": "OK LINKEDIN | MES | {période} | {nombre de posts} | {nombre de variations}",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "mes-planning",
+      "parent": "mes-com",
+      "kind": "action",
+      "title": "Planning de publication",
+      "description": "Vérifier ce qui est programmé pour MES cette semaine et repérer les trous.",
+      "steps": [
+        {
+          "t": "Lister les posts programmés",
+          "done": false
+        },
+        {
+          "t": "Repérer les jours sans publication",
+          "done": false
+        },
+        {
+          "t": "Proposer de quoi les combler",
+          "done": false
+        }
+      ],
+      "command": "Liste les publications programmées dans Metricool pour MES sur les 7 prochains jours, signale les jours sans publication et propose un contenu pour chacun. Ne programme rien sans ma validation.",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "mes-prospection",
+      "parent": "mes",
+      "kind": "theme",
+      "title": "Prospection MES",
+      "description": "Trouver de nouveaux clients pour MES et suivre les relances.",
+      "steps": [],
+      "command": "",
+      "agenda": "prospection MES",
+      "status": "todo"
+    },
+    {
+      "id": "mes-prospects",
+      "parent": "mes-prospection",
+      "kind": "action",
+      "title": "Nouvelle liste de prospects",
+      "description": "Recherche Apollo sans crédit, déduplication avec le CRM, scoring et brouillons de messages.",
+      "steps": [
+        {
+          "t": "Préciser l’offre, la cible, la zone et le volume",
+          "done": false
+        },
+        {
+          "t": "Relire la liste scorée",
+          "done": false
+        },
+        {
+          "t": "Valider les brouillons avant envoi",
+          "done": false
+        }
+      ],
+      "command": "PROSPECTION | MES | {offre} | {cible} | {zone} | {volume}",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "mes-relances",
+      "parent": "mes-prospection",
+      "kind": "action",
+      "title": "Relances du jour",
+      "description": "Sortir du CRM les leads dont la prochaine action est due et préparer les relances.",
+      "steps": [
+        {
+          "t": "Lister les leads à relancer",
+          "done": false
+        },
+        {
+          "t": "Relire les brouillons",
+          "done": false
+        },
+        {
+          "t": "Envoyer et noter l’activité",
+          "done": false
+        }
+      ],
+      "command": "Dans le CRM The Sales Order, liste les leads dont la prochaine action est due aujourd’hui ou en retard, et rédige un brouillon de relance pour chacun. N’envoie rien.",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "mes-projets",
+      "parent": "mes",
+      "kind": "theme",
+      "title": "Projets MES",
+      "description": "Sites, produits et chantiers techniques de MES.",
+      "steps": [],
+      "command": "",
+      "agenda": "projet MES",
+      "status": "todo"
+    },
+    {
+      "id": "mes-projet",
+      "parent": "mes-projets",
+      "kind": "action",
+      "title": "Avancer un projet",
+      "description": "Passer une demande précise à l’agent projet (site, produit, technique).",
+      "steps": [
+        {
+          "t": "Nommer le projet",
+          "done": false
+        },
+        {
+          "t": "Décrire la demande en une phrase",
+          "done": false
+        },
+        {
+          "t": "Relire le résultat",
+          "done": false
+        }
+      ],
+      "command": "PROJET | {projet} | {demande}",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "mes-pilotage",
+      "parent": "mes",
+      "kind": "theme",
+      "title": "Pilotage MES",
+      "description": "Le point régulier sur MES : où on en est, quoi décider.",
+      "steps": [],
+      "command": "",
+      "agenda": "point MES",
+      "status": "todo"
+    },
+    {
+      "id": "mes-point",
+      "parent": "mes-pilotage",
+      "kind": "action",
+      "title": "Point hebdo MES",
+      "description": "Un résumé de la semaine MES : rendez-vous à venir, mails en attente, leads actifs.",
+      "steps": [
+        {
+          "t": "Lire le résumé",
+          "done": false
+        },
+        {
+          "t": "Choisir les trois priorités de la semaine",
+          "done": false
+        }
+      ],
+      "command": "Prépare mon point hebdo MES : rendez-vous MES des 7 prochains jours dans mon agenda, mails MES sans réponse, leads actifs dans le CRM. Termine par trois priorités proposées.",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "perso",
+      "parent": "moi",
+      "kind": "domaine",
+      "title": "Communication perso",
+      "description": "Ma marque personnelle : LinkedIn, vidéos, newsletter, site.",
+      "steps": [],
+      "command": "",
+      "agenda": "com perso",
+      "status": "todo"
+    },
+    {
+      "id": "perso-linkedin",
+      "parent": "perso",
+      "kind": "theme",
+      "title": "LinkedIn perso",
+      "description": "Mes posts et mon profil.",
+      "steps": [],
+      "command": "",
+      "agenda": "LinkedIn",
+      "status": "todo"
+    },
+    {
+      "id": "perso-li-video",
+      "parent": "perso-linkedin",
+      "kind": "action",
+      "title": "Meilleurs posts → vidéos",
+      "description": "Classer mes posts LinkedIn qui ont le mieux marché et en tirer des variations vidéo.",
+      "steps": [
+        {
+          "t": "Choisir la période",
+          "done": false
+        },
+        {
+          "t": "Choisir les variations à scripter",
+          "done": false
+        }
+      ],
+      "command": "OK LINKEDIN | Marcus | {période} | {nombre de posts} | {nombre de variations}",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "perso-li-profil",
+      "parent": "perso-linkedin",
+      "kind": "action",
+      "title": "Profil et bio",
+      "description": "Mettre à jour le titre, la section À propos et les bios (courte, moyenne, longue).",
+      "steps": [
+        {
+          "t": "Donner ce qui a changé",
+          "done": false
+        },
+        {
+          "t": "Relire les propositions",
+          "done": false
+        },
+        {
+          "t": "Coller sur LinkedIn",
+          "done": false
+        }
+      ],
+      "command": "Réécris mon titre LinkedIn, ma section À propos et mes bios courte, moyenne et longue à partir de mon CV actuel. Changement à intégrer : {ce qui a changé}",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "perso-video",
+      "parent": "perso",
+      "kind": "theme",
+      "title": "Vidéos perso",
+      "description": "Reels et clips sur mes comptes.",
+      "steps": [],
+      "command": "",
+      "agenda": "vidéo perso",
+      "status": "todo"
+    },
+    {
+      "id": "perso-reel",
+      "parent": "perso-video",
+      "kind": "action",
+      "title": "Reel perso",
+      "description": "Produire un reel en motion design pour mon compte.",
+      "steps": [
+        {
+          "t": "Donner le brief",
+          "done": false
+        },
+        {
+          "t": "Valider le rendu",
+          "done": false
+        }
+      ],
+      "command": "OK REEL | {ID du contenu ou brief} | Marcus",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "perso-clip",
+      "parent": "perso-video",
+      "kind": "action",
+      "title": "Clips perso",
+      "description": "Découper une de mes vidéos longues en clips courts.",
+      "steps": [
+        {
+          "t": "Fournir la vidéo",
+          "done": false
+        },
+        {
+          "t": "Valider le brouillon Metricool",
+          "done": false
+        }
+      ],
+      "command": "OK CLIP | {vidéo ou dossier Drive}",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "perso-newsletter",
+      "parent": "perso",
+      "kind": "theme",
+      "title": "Newsletter",
+      "description": "Un numéro régulier avec des sources vérifiées.",
+      "steps": [],
+      "command": "",
+      "agenda": "newsletter",
+      "status": "todo"
+    },
+    {
+      "id": "perso-nl-numero",
+      "parent": "perso-newsletter",
+      "kind": "action",
+      "title": "Numéro de la semaine",
+      "description": "Rédiger le numéro : trois temps par sujet, objet, texte d’aperçu, post d’annonce.",
+      "steps": [
+        {
+          "t": "Donner les liens ou le thème",
+          "done": false
+        },
+        {
+          "t": "Relire le numéro",
+          "done": false
+        },
+        {
+          "t": "Envoyer",
+          "done": false
+        }
+      ],
+      "command": "Rédige le numéro de cette semaine de ma newsletter à partir de : {liens ou thème}. Chaque sujet avec sa source et sa date. Ajoute trois objets, un texte d’aperçu et un post d’annonce. N’envoie rien.",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "perso-site",
+      "parent": "perso",
+      "kind": "theme",
+      "title": "Site personnel",
+      "description": "marcusdetrez : blog, formations, CV.",
+      "steps": [],
+      "command": "",
+      "agenda": "site",
+      "status": "todo"
+    },
+    {
+      "id": "perso-article",
+      "parent": "perso-site",
+      "kind": "action",
+      "title": "Nouvel article de blog",
+      "description": "Ajouter un article au blog du site, dans les cinq langues.",
+      "steps": [
+        {
+          "t": "Donner le sujet",
+          "done": false
+        },
+        {
+          "t": "Relire l’article",
+          "done": false
+        },
+        {
+          "t": "Mettre en ligne",
+          "done": false
+        }
+      ],
+      "command": "PROJET | Site marcusdetrez | Rédige et ajoute un article de blog sur : {sujet}",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "perso-cv",
+      "parent": "perso-site",
+      "kind": "action",
+      "title": "CV à jour",
+      "description": "Répercuter un changement de parcours sur le CV du site et le PDF.",
+      "steps": [
+        {
+          "t": "Dire ce qui change",
+          "done": false
+        },
+        {
+          "t": "Vérifier la page CV et le PDF",
+          "done": false
+        }
+      ],
+      "command": "PROJET | Site marcusdetrez | Mets à jour le CV : {changement}",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "ens",
+      "parent": "moi",
+      "kind": "domaine",
+      "title": "Enseignement",
+      "description": "Cours, supports et direction de formation.",
+      "steps": [],
+      "command": "",
+      "agenda": "cours",
+      "status": "todo"
+    },
+    {
+      "id": "ens-cours",
+      "parent": "ens",
+      "kind": "theme",
+      "title": "Supports de cours",
+      "description": "Préparer les supports pédagogiques par établissement.",
+      "steps": [],
+      "command": "",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "ens-support",
+      "parent": "ens-cours",
+      "kind": "action",
+      "title": "Préparer un support",
+      "description": "Créer ou mettre à jour le support d’une séance.",
+      "steps": [
+        {
+          "t": "Préciser l’établissement et la formation",
+          "done": false
+        },
+        {
+          "t": "Décrire la séance",
+          "done": false
+        },
+        {
+          "t": "Relire le support",
+          "done": false
+        }
+      ],
+      "command": "COURS | {établissement} | {formation} | {demande}",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "ens-lsi",
+      "parent": "ens",
+      "kind": "theme",
+      "title": "LSI",
+      "description": "Direction de la formation à LSI.",
+      "steps": [],
+      "command": "",
+      "agenda": "LSI",
+      "status": "todo"
+    },
+    {
+      "id": "ens-lsi-semaine",
+      "parent": "ens-lsi",
+      "kind": "action",
+      "title": "Semaine LSI",
+      "description": "Vue de la semaine LSI : séances, échéances, mails à traiter.",
+      "steps": [
+        {
+          "t": "Lire la synthèse",
+          "done": false
+        },
+        {
+          "t": "Traiter les mails urgents",
+          "done": false
+        }
+      ],
+      "command": "Prépare ma semaine LSI : séances et rendez-vous LSI des 7 prochains jours dans mon agenda, et mails LSI sans réponse. Classe par urgence.",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "ens-lsi-cours",
+      "parent": "ens-lsi",
+      "kind": "action",
+      "title": "Support LSI",
+      "description": "Préparer un support pour une formation LSI.",
+      "steps": [
+        {
+          "t": "Préciser la formation",
+          "done": false
+        },
+        {
+          "t": "Décrire la demande",
+          "done": false
+        }
+      ],
+      "command": "COURS | LSI | {formation} | {demande}",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "mdfc",
+      "parent": "moi",
+      "kind": "domaine",
+      "title": "MDFC Entreprise",
+      "description": "Mon activité de conseil et de formation.",
+      "steps": [],
+      "command": "",
+      "agenda": "MDFC",
+      "status": "todo"
+    },
+    {
+      "id": "mdfc-prospection",
+      "parent": "mdfc",
+      "kind": "theme",
+      "title": "Prospection MDFC",
+      "description": "Trouver des clients pour mes offres.",
+      "steps": [],
+      "command": "",
+      "agenda": "prospection MDFC",
+      "status": "todo"
+    },
+    {
+      "id": "mdfc-prospects",
+      "parent": "mdfc-prospection",
+      "kind": "action",
+      "title": "Nouvelle liste de prospects",
+      "description": "Recherche Apollo sans crédit, déduplication CRM, scoring, brouillons.",
+      "steps": [
+        {
+          "t": "Préciser l’offre, la cible, la zone et le volume",
+          "done": false
+        },
+        {
+          "t": "Valider les brouillons",
+          "done": false
+        }
+      ],
+      "command": "PROSPECTION | MDFC | {offre} | {cible} | {zone} | {volume}",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "mdfc-projets",
+      "parent": "mdfc",
+      "kind": "theme",
+      "title": "Projets clients",
+      "description": "Sites et produits livrés pour des clients.",
+      "steps": [],
+      "command": "",
+      "agenda": "client",
+      "status": "todo"
+    },
+    {
+      "id": "mdfc-projet",
+      "parent": "mdfc-projets",
+      "kind": "action",
+      "title": "Avancer un projet client",
+      "description": "Passer une demande précise à l’agent projet.",
+      "steps": [
+        {
+          "t": "Nommer le projet",
+          "done": false
+        },
+        {
+          "t": "Décrire la demande",
+          "done": false
+        }
+      ],
+      "command": "PROJET | {projet} | {demande}",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "pilot",
+      "parent": "moi",
+      "kind": "domaine",
+      "title": "Pilotage",
+      "description": "Ce qui me garde à jour : agenda, mails, revue de la semaine.",
+      "steps": [],
+      "command": "",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "pilot-matin",
+      "parent": "pilot",
+      "kind": "action",
+      "title": "Brief du matin",
+      "description": "Les rendez-vous du jour, les mails qui attendent une réponse, les trois choses à faire.",
+      "steps": [
+        {
+          "t": "Lire le brief",
+          "done": false
+        },
+        {
+          "t": "Choisir la première bulle à lancer",
+          "done": false
+        }
+      ],
+      "command": "Donne-moi mon brief du matin : rendez-vous du jour dans mon agenda, mails qui attendent une réponse de ma part, et trois priorités proposées.",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "pilot-mails",
+      "parent": "pilot",
+      "kind": "action",
+      "title": "Trier la boîte mail",
+      "description": "Classer les mails non lus et préparer des brouillons de réponse.",
+      "steps": [
+        {
+          "t": "Lire le classement",
+          "done": false
+        },
+        {
+          "t": "Relire et envoyer les brouillons",
+          "done": false
+        }
+      ],
+      "command": "Trie mes mails non lus des dernières 48 h : classe par urgence, résume chacun en une ligne et prépare un brouillon de réponse pour ceux qui en demandent une. N’envoie rien.",
+      "agenda": "",
+      "status": "todo"
+    },
+    {
+      "id": "pilot-revue",
+      "parent": "pilot",
+      "kind": "action",
+      "title": "Revue de la semaine",
+      "description": "Regarder ce qui a été fait et placer la semaine suivante dans l’agenda.",
+      "steps": [
+        {
+          "t": "Lire le bilan",
+          "done": false
+        },
+        {
+          "t": "Bloquer les créneaux de la semaine",
+          "done": false
+        }
+      ],
+      "command": "Prépare ma revue de la semaine : ce qui s’est passé dans mon agenda cette semaine, ce qui arrive la semaine prochaine, et une proposition de créneaux pour mes priorités. Ne crée aucun événement sans ma validation.",
+      "agenda": "",
+      "status": "todo"
+    }
+  ]
+}

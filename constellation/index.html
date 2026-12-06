@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constellation</title>
+<style>
+  :root {
+    --bg: #0a0e19; --panel: #121829; --panel2: #1a2238; --line: #2a3454;
+    --text: #e8ecf6; --muted: #8e99b8; --accent: #7aa2ff; --amber: #f5b651; --green: #6fd3a8; --red: #f07a8c;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; overflow: hidden; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 1px solid var(--line); background: var(--panel2); border-radius: 8px; padding: 6px 12px; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #0a0e19; font-weight: 600; }
+  button.primary:disabled { opacity: .45; cursor: not-allowed; }
+  button.ghost { background: transparent; }
+  button.on { background: var(--accent); border-color: var(--accent); color: #0a0e19; }
+  input, textarea { background: #0d1322; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%; }
+  input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  textarea { resize: vertical; }
+
+  #top { position: fixed; z-index: 5; top: 0; left: 0; right: 0; height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 14px;
+    background: linear-gradient(#0a0e19 60%, transparent); }
+  #top h1 { font-size: 15px; margin: 0 8px 0 0; letter-spacing: .04em; font-weight: 600; }
+  #search { width: 210px; }
+  .seg { display: flex; }
+  .seg button { border-radius: 0; margin-left: -1px; }
+  .seg button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
+  .seg button:last-child { border-radius: 0 8px 8px 0; }
+  #spacer { flex: 1; }
+  #running { color: var(--green); border-color: var(--green); display: none; }
+  #banner { position: fixed; z-index: 6; top: 56px; left: 50%; transform: translateX(-50%); background: #3a1d26; border: 1px solid var(--red);
+    padding: 8px 14px; border-radius: 8px; display: none; }
+
+  #graph { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
+  #graph.panning { cursor: grabbing; }
+  .link { stroke: #33406a; stroke-width: 1.2; opacity: .7; }
+  .node { cursor: pointer; transition: opacity .25s; }
+  .node.dim, .link.dim { opacity: .1; }
+  .node .body { stroke-width: 1.5; }
+  .node.sel .body { stroke: #fff; stroke-width: 2.5; }
+  .node text { fill: var(--text); pointer-events: none; user-select: none; }
+  .node.k-centre text { font-size: 16px; font-weight: 700; }
+  .node.k-domaine text { font-size: 14px; font-weight: 650; }
+  .node.k-theme text { font-size: 11.5px; font-weight: 550; }
+  .node.k-action text { font-size: 12px; fill: #c9d2ea; }
+  .node.done text { fill: var(--muted); text-decoration: line-through; }
+  .node.done .body { fill-opacity: .15; }
+  .node .check { font-size: 13px; fill: #fff; text-decoration: none !important; }
+  .node .prog { fill: none; stroke-width: 3; stroke-linecap: round; }
+  .node .pulse { fill: none; stroke: var(--green); stroke-width: 2.5; opacity: 0; }
+  .node.running .pulse { animation: pulse 1.4s ease-out infinite; }
+  .node.running .body { stroke: var(--green); stroke-width: 2.5; }
+  .node.doing .body { stroke-dasharray: 4 3; }
+  .node .today { fill: var(--amber); stroke: var(--bg); stroke-width: 2; }
+  @keyframes pulse { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(2.1); } }
+  .star { fill: #fff; }
+
+  aside { position: fixed; z-index: 4; top: 60px; bottom: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    overflow-y: auto; box-shadow: 0 10px 40px #0008; }
+  #panel { right: 14px; width: 390px; padding: 18px; display: none; }
+  #agenda { left: 14px; width: 270px; padding: 14px; display: none; }
+  .crumb { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  .crumb a { color: inherit; cursor: pointer; }
+  .crumb a:hover { color: var(--text); }
+  #panel .title { font-size: 19px; font-weight: 650; border: 1px solid transparent; background: transparent; padding: 4px 6px; margin: 0 -6px 8px; }
+  #panel .title:hover { border-color: var(--line); }
+  label, h3 { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin: 16px 0 6px; font-weight: 600; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .step { display: flex; gap: 8px; align-items: center; margin-bottom: 5px; }
+  .step input[type=checkbox] { width: 16px; height: 16px; flex: none; accent-color: var(--accent); }
+  .step input[type=text] { border-color: transparent; background: transparent; padding: 3px 6px; }
+  .step input[type=text]:hover, .step input[type=text]:focus { border-color: var(--line); }
+  .step.done input[type=text] { color: var(--muted); text-decoration: line-through; }
+  .step button { padding: 0 7px; border: none; background: none; color: var(--muted); }
+  .cmd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  .ph { margin-top: 8px; display: grid; gap: 6px; }
+  .ph span { color: var(--muted); font-size: 12px; }
+  .run { border: 1px solid var(--line); border-radius: 10px; margin-top: 8px; overflow: hidden; }
+  .run header { display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: var(--panel2); font-size: 12px; }
+  .run pre { margin: 0; padding: 10px; max-height: 260px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 12px; font-family: ui-monospace, Menlo, monospace; }
+  .chip { border-radius: 99px; padding: 1px 9px; font-size: 11px; font-weight: 600; }
+  .chip.running { background: #173a30; color: var(--green); } .chip.ok { background: #1c2d52; color: var(--accent); }
+  .chip.error { background: #3a1d26; color: var(--red); } .chip.stopped { background: #333; color: var(--muted); }
+  .muted { color: var(--muted); } .small { font-size: 12px; }
+  .ev { padding: 6px 8px; border-radius: 8px; margin-bottom: 4px; background: var(--panel2); }
+  .ev .t { color: var(--amber); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .ev a { color: var(--accent); cursor: pointer; font-size: 12px; display: block; }
+  .day { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin: 12px 0 5px; font-weight: 600; }
+  .danger { color: var(--red); }
+  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 14px; width: 520px; padding: 20px; }
+  dialog::backdrop { background: #000a; }
+  dialog h2 { margin: 0 0 4px; font-size: 17px; }
+  a.btn { text-decoration: none; color: inherit; border: 1px solid var(--line); background: var(--panel2); border-radius: 8px; padding: 6px 12px; display: inline-block; }
+  a.btn:hover { border-color: var(--accent); }
+  #hint { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); color: var(--muted); font-size: 12px; z-index: 3; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="top">
+  <h1>✦ Constellation</h1>
+  <input id="search" placeholder="Chercher une bulle  ( / )">
+  <div class="seg" id="filters">
+    <button data-f="all" class="on">Tout</button>
+    <button data-f="todo">À faire</button>
+    <button data-f="today">Aujourd’hui</button>
+  </div>
+  <button id="focusBtn" class="on" title="Estompe tout ce qui n’est pas la branche sélectionnée">Focus</button>
+  <div id="spacer"></div>
+  <button id="running"></button>
+  <button id="agendaBtn">Agenda</button>
+  <button id="fitBtn" title="Recentrer la vue">Recentrer</button>
+  <button id="settingsBtn">Réglages</button>
+</div>
+<div id="banner"></div>
+<svg id="graph"><g id="stars"></g><g id="world"><g id="links"></g><g id="nodes"></g></g></svg>
+<aside id="agenda"></aside>
+<aside id="panel"></aside>
+<div id="hint">Clic : ouvrir une bulle · Glisser : déplacer · Molette : zoom · Échap : fermer</div>
+
+<dialog id="settings">
+  <h2>Réglages</h2>
+  <label>Adresse secrète iCal de l’agenda</label>
+  <input id="cfgIcs" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics">
+  <div class="muted small" style="margin-top:6px">Google Agenda → Paramètres → ton agenda → « Adresse secrète au format iCal ». Elle reste sur ce Mac.</div>
+  <label>Dossier de travail des agents</label>
+  <input id="cfgCwd" placeholder="vide = dossier personnel">
+  <label>Lanceur (une ligne par argument, {prompt} = commande de la bulle)</label>
+  <textarea id="cfgLauncher" rows="4" class="cmd"></textarea>
+  <div class="row" style="justify-content:flex-end;margin-top:16px">
+    <button id="cfgCancel" class="ghost">Annuler</button><button id="cfgSave" class="primary">Enregistrer</button>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const NS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+const PALETTE = ['#7aa2ff', '#f2a65a', '#6fd3a8', '#d38cf0', '#f07a8c', '#e6d36a', '#5fd0e0', '#b7c46a'];
+const RADIUS = { centre: 46, domaine: 54, theme: 45, action: 12 };
+const KINDS = { centre: 'Centre', domaine: 'Domaine', theme: 'Thème', action: 'Action' };
+const STATUS = { todo: 'À faire', doing: 'En cours', done: 'Fait' };
+
+let nodes = [], byId = {}, kids = {}, depth = {}, color = {};
+let pos = {};                       // id -> {x, y, vx, vy}
+let els = {};                       // id -> { g, link }
+let selected = null, filter = 'all', focus = true, query = '';
+let runs = [], events = [], agendaInfo = { configured: false }, config = {};
+let online = true, alpha = 1, view = { x: 0, y: 0, k: 1 };
+
+// ---------- Données ----------
+async function api(path, method = 'GET', body) {
+  const res = await fetch(path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || res.statusText);
+  return json;
+}
+function index() {
+  byId = {}; kids = {}; depth = {}; color = {};
+  nodes.forEach(n => { byId[n.id] = n; kids[n.id] = []; });
+  nodes.forEach(n => { if (n.parent && kids[n.parent]) kids[n.parent].push(n.id); });
+  const root = nodes.find(n => !n.parent);
+  const walk = (id, d, c) => { depth[id] = d; color[id] = c; kids[id].forEach((k, i) => walk(k, d + 1, d === 0 ? PALETTE[i % PALETTE.length] : c)); };
+  if (root) walk(root.id, 0, '#ffffff');
+}
+const rootId = () => (nodes.find(n => !n.parent) || {}).id;
+const radius = n => RADIUS[n.kind] || 12;
+const ancestors = id => { const a = []; for (let n = byId[id]; n && n.parent; n = byId[n.parent]) a.push(n.parent); return a; };
+const subtree = id => [id, ...kids[id].flatMap(subtree)];
+const leaves = id => kids[id].length ? kids[id].flatMap(leaves) : [id];
+
+let saveTimer;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => api('/api/data', 'PUT', { nodes }).then(() => setOnline(true)).catch(() => setOnline(false)), 350);
+}
+function setOnline(v) {
+  online = v;
+  const b = $('#banner');
+  b.style.display = v ? 'none' : 'block';
+  b.textContent = 'Serveur local injoignable — relance « Constellation.command ». Les modifications ne sont pas enregistrées.';
+}
+
+// ---------- Agenda ----------
+function keywords(n) {
+  const k = String(n.agenda || '').split(',').map(s => norm(s.trim())).filter(s => s.length >= 3);
+  if (n.kind !== 'centre' && n.title.trim().length >= 3) k.push(norm(n.title.trim()));
+  return k;
+}
+function matches(ev, n) {
+  const s = norm(ev.summary);
+  return keywords(n).some(k => { const i = s.indexOf(k); if (i < 0) return false; const a = s[i - 1], b = s[i + k.length]; return !(a && /[a-z0-9]/.test(a)) && !(b && /[a-z0-9]/.test(b)); });
+}
+// Une seule bulle par événement : la plus précise.
+function nodeForEvent(ev) {
+  const m = nodes.filter(n => matches(ev, n));
+  return m.sort((a, b) => depth[b.id] - depth[a.id])[0] || null;
+}
+const isToday = ev => new Date(ev.start).toDateString() === new Date().toDateString();
+const eventsFor = id => events.filter(ev => ev.node === id);
+const hasToday = id => events.some(ev => ev.node === id && isToday(ev));
+function linkEvents() { events.forEach(ev => { const n = nodeForEvent(ev); ev.node = n ? n.id : null; }); }
+const fmtTime = ev => ev.allDay ? 'Journée' : new Date(ev.start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const fmtDay = d => { const x = new Date(d), t = new Date(); if (x.toDateString() === t.toDateString()) return 'Aujourd’hui'; t.setDate(t.getDate() + 1); if (x.toDateString() === t.toDateString()) return 'Demain'; return x.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); };
+
+async function loadAgenda() {
+  try {
+    agendaInfo = await api('/api/agenda');
+    events = agendaInfo.events || [];
+    linkEvents(); renderAgenda(); refreshClasses(); if (selected) renderPanel();
+  } catch { /* hors ligne */ }
+}
+function renderAgenda() {
+  const el = $('#agenda');
+  let h = '<div class="row" style="justify-content:space-between"><b>Agenda</b><button class="ghost" id="agClose">✕</button></div>';
+  if (!agendaInfo.configured) h += '<p class="muted small">L’agenda n’est pas encore relié.</p><button id="agSetup" class="primary">Relier mon agenda</button>';
+  else if (agendaInfo.error) h += `<p class="danger small">${esc(agendaInfo.error)}</p>`;
+  else if (!events.length) h += '<p class="muted small">Rien dans les 14 prochains jours.</p>';
+  let day = '';
+  for (const ev of events) {
+    const d = fmtDay(ev.start);
+    if (d !== day) { h += `<div class="day">${esc(d)}</div>`; day = d; }
+    const n = ev.node && byId[ev.node];
+    h += `<div class="ev"><span class="t">${esc(fmtTime(ev))}</span> ${esc(ev.summary)}${n ? `<a data-go="${esc(n.id)}">→ ${esc(n.title)}</a>` : ''}</div>`;
+  }
+  el.innerHTML = h;
+  el.querySelector('#agClose').onclick = () => { el.style.display = 'none'; };
+  const s = el.querySelector('#agSetup'); if (s) s.onclick = openSettings;
+  el.querySelectorAll('[data-go]').forEach(a => a.onclick = () => select(a.dataset.go, true));
+}
+
+// ---------- Mise en page (constellation) ----------
+function initialLayout() {
+  const root = rootId(); if (!root) return;
+  const R = [0, 250, 420, 560, 680];
+  const place = (id, a0, a1) => {
+    const a = (a0 + a1) / 2, r = R[Math.min(depth[id], R.length - 1)];
+    pos[id] = { x: Math.cos(a) * r, y: Math.sin(a) * r, vx: 0, vy: 0 };
+    const total = leaves(id).length; let a2 = a0;
+    for (const k of kids[id]) { const span = (a1 - a0) * leaves(k).length / total; place(k, a2, a2 + span); a2 += span; }
+  };
+  place(root, -Math.PI / 2, Math.PI * 1.5);
+}
+const LINK_LEN = [0, 235, 150, 105, 90];
+let dragging = null;
+function tick() {
+  const ids = nodes.map(n => n.id);
+  for (let i = 0; i < ids.length; i++) {
+    const a = pos[ids[i]], ra = radius(byId[ids[i]]);
+    for (let j = i + 1; j < ids.length; j++) {
+      const b = pos[ids[j]], rb = radius(byId[ids[j]]);
+      let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01;
+      const min = ra + rb + 34;
+      let f = 3400 / (d * d);
+      if (d < min) f += (min - d) * 0.35;
+      f *= alpha; dx /= d; dy /= d;
+      a.vx -= dx * f; a.vy -= dy * f; b.vx += dx * f; b.vy += dy * f;
+    }
+  }
+  for (const n of nodes) {
+    if (!n.parent || !pos[n.parent]) continue;
+    const a = pos[n.parent], b = pos[n.id];
+    let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01;
+    const f = (d - LINK_LEN[Math.min(depth[n.id], 4)]) * 0.05 * alpha;
+    dx /= d; dy /= d;
+    a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f;
+  }
+  const root = rootId();
+  for (const id of ids) {
+    const p = pos[id];
+    if (id === root || id === dragging) { p.vx = p.vy = 0; if (id === root) { p.x = 0; p.y = 0; } continue; }
+    p.vx *= 0.8; p.vy *= 0.8; p.x += p.vx; p.y += p.vy;
+  }
+  alpha *= 0.99;
+}
+function loop() {
+  if (alpha > 0.02) { tick(); draw(); }
+  requestAnimationFrame(loop);
+}
+const reheat = (a = 0.5) => { alpha = Math.max(alpha, a); };
+
+// ---------- Dessin ----------
+function wrap(text, max) {
+  const out = []; let line = '';
+  for (const w of text.split(/\s+/)) {
+    if (line && (line + ' ' + w).length > max) { out.push(line); line = w; } else line = line ? line + ' ' + w : w;
+  }
+  if (line) out.push(line);
+  return out.slice(0, 3);
+}
+function rebuild() {
+  index();
+  const gl = $('#links'), gn = $('#nodes'); gl.innerHTML = ''; gn.innerHTML = ''; els = {};
+  for (const n of nodes) {
+    if (!pos[n.id]) { const p = pos[n.parent] || { x: 0, y: 0 }; pos[n.id] = { x: p.x + (Math.random() - .5) * 60, y: p.y + (Math.random() - .5) * 60, vx: 0, vy: 0 }; }
+    const r = radius(n), c = color[n.id];
+    const link = n.parent ? svgEl('line', { class: 'link' }) : null;
+    if (link) gl.appendChild(link);
+    const g = svgEl('g', { class: `node k-${n.kind}` });
+    g.appendChild(svgEl('circle', { class: 'pulse', r }));
+    if (n.kind !== 'action') g.appendChild(svgEl('circle', { class: 'prog', r: r + 5, stroke: c, transform: 'rotate(-90)' }));
+    g.appendChild(svgEl('circle', { class: 'body', r, fill: c, 'fill-opacity': n.kind === 'action' ? .85 : n.kind === 'centre' ? .12 : .2, stroke: c }));
+    if (n.kind === 'action') {
+      const chk = svgEl('text', { class: 'check', 'text-anchor': 'middle', dy: '.35em' }); chk.textContent = '✓'; g.appendChild(chk);
+      const t = svgEl('text', { class: 'label', dy: '.35em' }); t.textContent = n.title; g.appendChild(t);
+    } else {
+      const lines = wrap(n.title, n.kind === 'theme' ? 11 : 13), t = svgEl('text', { 'text-anchor': 'middle' });
+      const lh = n.kind === 'theme' ? 13 : 16;
+      lines.forEach((l, i) => { const ts = svgEl('tspan', { x: 0, y: (i - (lines.length - 1) / 2) * lh, dy: '.35em' }); ts.textContent = l; t.appendChild(ts); });
+      g.appendChild(t);
+    }
+    g.appendChild(svgEl('circle', { class: 'today', r: 5, cx: r * .72, cy: -r * .72 }));
+    const tip = svgEl('title'); tip.textContent = n.description || n.title; g.appendChild(tip);
+    bindNode(g, n.id);
+    gn.appendChild(g);
+    els[n.id] = { g, link };
+  }
+  refreshClasses(); draw();
+}
+function draw() {
+  for (const n of nodes) {
+    const e = els[n.id], p = pos[n.id]; if (!e) continue;
+    e.g.setAttribute('transform', `translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`);
+    if (e.link) { const q = pos[n.parent]; e.link.setAttribute('x1', q.x); e.link.setAttribute('y1', q.y); e.link.setAttribute('x2', p.x); e.link.setAttribute('y2', p.y); }
+    if (n.kind === 'action') {
+      const left = p.x < (pos[n.parent] || p).x - 4, t = e.g.querySelector('.label');
+      t.setAttribute('text-anchor', left ? 'end' : 'start'); t.setAttribute('x', left ? -19 : 19);
+    }
+  }
+  $('#world').setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.k})`);
+}
+const isRunning = id => runs.some(r => r.nodeId === id && r.status === 'running');
+function refreshClasses() {
+  const keep = selected && focus ? new Set([...ancestors(selected), ...subtree(selected)]) : null;
+  const q = norm(query);
+  const todaySet = new Set();
+  if (filter === 'today') nodes.forEach(n => { if (hasToday(n.id) || isRunning(n.id) || n.status === 'doing') { todaySet.add(n.id); ancestors(n.id).forEach(a => todaySet.add(a)); } });
+  for (const n of nodes) {
+    const e = els[n.id]; if (!e) continue;
+    let dim = false;
+    if (keep && !keep.has(n.id)) dim = true;
+    if (filter === 'todo' && n.status === 'done') dim = true;
+    if (filter === 'today' && !todaySet.has(n.id)) dim = true;
+    if (q && !norm(n.title + ' ' + n.description + ' ' + n.command).includes(q)) dim = true;
+    const c = e.g.classList;
+    c.toggle('dim', dim); c.toggle('sel', n.id === selected);
+    c.toggle('done', n.status === 'done'); c.toggle('doing', n.status === 'doing');
+    c.toggle('running', isRunning(n.id));
+    e.g.querySelector('.today').style.display = hasToday(n.id) ? '' : 'none';
+    const chk = e.g.querySelector('.check'); if (chk) chk.style.display = n.status === 'done' ? '' : 'none';
+    if (e.link) e.link.classList.toggle('dim', dim);
+    const prog = e.g.querySelector('.prog');
+    if (prog) {
+      const acts = subtree(n.id).filter(i => byId[i].kind === 'action'), done = acts.filter(i => byId[i].status === 'done').length;
+      const len = 2 * Math.PI * (radius(n) + 5), part = acts.length ? done / acts.length : 0;
+      prog.setAttribute('stroke-dasharray', `${len * part} ${len}`);
+      prog.style.display = part ? '' : 'none';
+    }
+  }
+  const live = runs.filter(r => r.status === 'running');
+  const rb = $('#running'); rb.style.display = live.length ? '' : 'none';
+  rb.textContent = `● ${live.length} agent${live.length > 1 ? 's' : ''} en cours`;
+  rb.onclick = () => live[0] && select(live[0].nodeId, true);
+}
+
+// ---------- Interaction ----------
+const svg = $('#graph');
+const toWorld = (cx, cy) => ({ x: (cx - view.x) / view.k, y: (cy - view.y) / view.k });
+function bindNode(g, id) {
+  g.addEventListener('pointerdown', e => {
+    e.stopPropagation(); g.setPointerCapture(e.pointerId);
+    const start = { x: e.clientX, y: e.clientY }; let moved = false;
+    const move = ev => {
+      if (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 5) return;
+      moved = true; dragging = id; const w = toWorld(ev.clientX, ev.clientY); pos[id].x = w.x; pos[id].y = w.y; reheat(0.3);
+    };
+    const up = () => { g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); dragging = null; if (!moved) select(id); };
+    g.addEventListener('pointermove', move); g.addEventListener('pointerup', up);
+  });
+}
+svg.addEventListener('pointerdown', e => {
+  const s = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }; let moved = false;
+  svg.classList.add('panning'); svg.setPointerCapture(e.pointerId);
+  const move = ev => { if (Math.hypot(ev.clientX - s.x, ev.clientY - s.y) > 4) moved = true; view.x = s.vx + ev.clientX - s.x; view.y = s.vy + ev.clientY - s.y; draw(); };
+  const up = () => { svg.removeEventListener('pointermove', move); svg.removeEventListener('pointerup', up); svg.classList.remove('panning'); if (!moved) select(null); };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerup', up);
+});
+svg.addEventListener('wheel', e => {
+  e.preventDefault();
+  const k = Math.min(3, Math.max(0.25, view.k * Math.exp(-e.deltaY * 0.0015))), w = toWorld(e.clientX, e.clientY);
+  view.x = e.clientX - w.x * k; view.y = e.clientY - w.y * k; view.k = k; draw();
+}, { passive: false });
+function fit() {
+  const xs = nodes.map(n => pos[n.id].x), ys = nodes.map(n => pos[n.id].y);
+  const pad = 150, x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - 70, y1 = Math.max(...ys) + 70;
+  const left = $('#agenda').style.display === 'block' ? 290 : 0, right = selected ? 410 : 0;
+  const W = innerWidth - left - right, H = innerHeight - 60;
+  view.k = Math.min(1.3, W / (x1 - x0), H / (y1 - y0));
+  view.x = left + W / 2 - (x0 + x1) / 2 * view.k; view.y = 60 + H / 2 - (y0 + y1) / 2 * view.k; draw();
+}
+function select(id, center) {
+  selected = id; renderPanel(); refreshClasses();
+  if (id && center) { const p = pos[id], left = $('#agenda').style.display === 'block' ? 290 : 0; view.x = left + (innerWidth - 410 - left) / 2 - p.x * view.k; view.y = innerHeight / 2 - p.y * view.k; draw(); }
+}
+document.addEventListener('keydown', e => {
+  const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+  if (e.key === 'Escape') { if (typing) document.activeElement.blur(); else select(null); }
+  if (e.key === '/' && !typing) { e.preventDefault(); $('#search').focus(); }
+});
+$('#search').oninput = e => { query = e.target.value; refreshClasses(); };
+$('#search').onkeydown = e => { if (e.key === 'Enter') { const q = norm(query), n = q && nodes.find(n => norm(n.title).includes(q)); if (n) select(n.id, true); } };
+$('#filters').onclick = e => { const f = e.target.dataset.f; if (!f) return; filter = f; document.querySelectorAll('#filters button').forEach(b => b.classList.toggle('on', b.dataset.f === f)); refreshClasses(); };
+$('#focusBtn').onclick = e => { focus = !focus; e.target.classList.toggle('on', focus); refreshClasses(); };
+$('#fitBtn').onclick = fit;
+$('#agendaBtn').onclick = () => { const a = $('#agenda'); a.style.display = a.style.display === 'block' ? 'none' : 'block'; };
+
+// ---------- Panneau de la bulle ----------
+const placeholders = cmd => [...new Set([...String(cmd || '').matchAll(/\{([^{}]+)\}/g)].map(m => m[1]))];
+function calendarLink(n) {
+  const details = [n.description, n.command ? 'Commande : ' + n.command : ''].filter(Boolean).join('\n\n');
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(n.title) + '&details=' + encodeURIComponent(details);
+}
+function renderPanel() {
+  const el = $('#panel'), n = byId[selected];
+  if (!n) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  const crumb = ancestors(n.id).reverse().map(a => `<a data-go="${esc(a)}">${esc(byId[a].title)}</a>`).join(' › ');
+  const evs = eventsFor(n.id);
+  let h = `<div class="crumb">${crumb || '&nbsp;'}</div>
+    <input class="title" id="pTitle" value="${esc(n.title)}">
+    <div class="row"><span class="chip" style="background:${color[n.id]}33;color:${color[n.id]}">${KINDS[n.kind] || n.kind}</span>`;
+  if (n.kind === 'action') h += `<div class="seg">${Object.entries(STATUS).map(([k, v]) => `<button data-status="${k}" class="${n.status === k ? 'on' : ''}">${v}</button>`).join('')}</div>`;
+  else { const acts = subtree(n.id).filter(i => byId[i].kind === 'action'); h += `<span class="muted small">${acts.filter(i => byId[i].status === 'done').length} / ${acts.length} actions faites</span>`; }
+  h += `</div>
+    <label>Ce qu’il y a à faire</label><textarea id="pDesc" rows="3">${esc(n.description)}</textarea>`;
+  if (n.kind === 'action') {
+    h += `<label>Étapes</label><div id="pSteps">${(n.steps || []).map((s, i) => `<div class="step ${s.done ? 'done' : ''}"><input type="checkbox" data-i="${i}" ${s.done ? 'checked' : ''}><input type="text" data-i="${i}" value="${esc(s.t)}"><button data-del="${i}" title="Retirer">✕</button></div>`).join('')}</div>
+      <button class="ghost small" id="pAddStep">+ étape</button>
+      <label>Commande envoyée à l’agent</label><textarea id="pCmd" rows="3" class="cmd">${esc(n.command)}</textarea>
+      <div class="ph" id="pPh"></div>
+      <div class="row" style="margin-top:10px"><button class="primary" id="pRun">▶ Lancer l’agent</button><button id="pCopy">Copier</button></div>
+      <div id="pRuns"></div>`;
+  }
+  h += `<label>Agenda</label>
+    ${evs.length ? evs.slice(0, 5).map(ev => `<div class="ev"><span class="t">${esc(fmtDay(ev.start))} · ${esc(fmtTime(ev))}</span> ${esc(ev.summary)}</div>`).join('') : '<div class="muted small">Aucun créneau à venir pour cette bulle.</div>'}
+    <div class="row" style="margin-top:8px"><a class="btn" target="_blank" rel="noopener" href="${esc(calendarLink(n))}">Planifier dans l’agenda</a></div>
+    <label>Mots-clés d’agenda (séparés par des virgules)</label><input id="pAgenda" value="${esc(n.agenda)}" placeholder="un événement qui contient l’un de ces mots s’accroche à la bulle">
+    <label>Structure</label><div class="row">`;
+  if (n.kind !== 'action') h += `<button id="pAddTheme">+ sous-bulle</button><button id="pAddAction">+ action</button>`;
+  if (n.parent) h += `<button id="pDelete" class="danger">Supprimer</button>`;
+  h += '</div>';
+  el.innerHTML = h;
+
+  el.querySelectorAll('[data-go]').forEach(a => a.onclick = () => select(a.dataset.go, true));
+  const bind = (sel, key, relabel) => { const i = el.querySelector(sel); if (!i) return; i.oninput = () => { n[key] = i.value; save(); if (key === 'command') renderPh(); }; if (relabel) i.onchange = () => { linkEvents(); rebuild(); }; };
+  bind('#pTitle', 'title', true); bind('#pDesc', 'description'); bind('#pCmd', 'command'); bind('#pAgenda', 'agenda', true);
+  el.querySelectorAll('[data-status]').forEach(b => b.onclick = () => { n.status = b.dataset.status; save(); renderPanel(); refreshClasses(); });
+  const steps = el.querySelector('#pSteps');
+  if (steps) {
+    steps.querySelectorAll('input[type=checkbox]').forEach(c => c.onchange = () => { n.steps[c.dataset.i].done = c.checked; c.parentNode.classList.toggle('done', c.checked); save(); });
+    steps.querySelectorAll('input[type=text]').forEach(t => t.oninput = () => { n.steps[t.dataset.i].t = t.value; save(); });
+    steps.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { n.steps.splice(b.dataset.del, 1); save(); renderPanel(); });
+    el.querySelector('#pAddStep').onclick = () => { (n.steps ||= []).push({ t: '', done: false }); save(); renderPanel(); const all = $('#pSteps').querySelectorAll('input[type=text]'); all[all.length - 1].focus(); };
+    el.querySelector('#pRun').onclick = () => launch(n);
+    el.querySelector('#pCopy').onclick = e => { navigator.clipboard.writeText(filled(n)); e.target.textContent = 'Copié'; setTimeout(() => e.target.textContent = 'Copier', 1200); };
+    renderPh(); renderRuns();
+  }
+  const addChild = kind => { const id = 'n' + Date.now().toString(36); nodes.push({ id, parent: n.id, kind, title: kind === 'action' ? 'Nouvelle action' : 'Nouvelle bulle', description: '', steps: [], command: '', agenda: '', status: 'todo' }); save(); rebuild(); reheat(0.6); select(id); $('#pTitle').select(); };
+  const a1 = el.querySelector('#pAddTheme'), a2 = el.querySelector('#pAddAction'), del = el.querySelector('#pDelete');
+  if (a1) a1.onclick = () => addChild(n.kind === 'centre' ? 'domaine' : 'theme');
+  if (a2) a2.onclick = () => addChild('action');
+  if (del) del.onclick = () => {
+    const gone = new Set(subtree(n.id));
+    if (!confirm(gone.size > 1 ? `Supprimer « ${n.title} » et ses ${gone.size - 1} sous-bulles ?` : `Supprimer « ${n.title} » ?`)) return;
+    nodes = nodes.filter(x => !gone.has(x.id)); gone.forEach(i => delete pos[i]);
+    save(); selected = n.parent; rebuild(); renderPanel(); reheat(0.4);
+  };
+}
+function renderPh() {
+  const n = byId[selected], box = $('#pPh'); if (!n || !box) return;
+  n.values ||= {};
+  box.innerHTML = placeholders(n.command).map(p => `<div><span>${esc(p)}</span><input data-ph="${esc(p)}" value="${esc(n.values[p] || '')}"></div>`).join('');
+  box.querySelectorAll('input').forEach(i => i.oninput = () => { n.values[i.dataset.ph] = i.value; save(); });
+}
+const filled = n => String(n.command || '').replace(/\{([^{}]+)\}/g, (m, k) => (n.values && n.values[k] && n.values[k].trim()) || m);
+async function launch(n) {
+  const missing = placeholders(n.command).filter(p => !(n.values && (n.values[p] || '').trim()));
+  if (missing.length) { const i = $(`#pPh input[data-ph="${CSS.escape(missing[0])}"]`); if (i) { i.focus(); i.style.borderColor = 'var(--amber)'; } return; }
+  if (!String(n.command || '').trim()) { $('#pCmd').focus(); return; }
+  try {
+    await api('/api/data', 'PUT', { nodes });           // la commande lancée est celle enregistrée
+    await api('/api/trigger', 'POST', { id: n.id, values: n.values });
+    if (n.status === 'todo') { n.status = 'doing'; save(); }
+    await pollRuns(); renderPanel();
+  } catch (e) { alert('Lancement impossible : ' + e.message); }
+}
+function renderRuns() {
+  const box = $('#pRuns'); if (!box) return;
+  const mine = runs.filter(r => r.nodeId === selected).reverse().slice(0, 3);
+  const label = { running: 'En cours', ok: 'Terminé', error: 'Erreur', stopped: 'Arrêté' };
+  const prev = [...box.querySelectorAll('pre')].map(p => p.scrollTop);
+  box.innerHTML = mine.map(r => `<div class="run"><header><span class="chip ${r.status}">${label[r.status]}</span><span class="muted">${new Date(r.started).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span><span style="flex:1"></span>${r.status === 'running' ? `<button data-stop="${r.runId}" class="small">Arrêter</button>` : ''}</header><pre>${esc(r.output || (r.status === 'running' ? 'L’agent travaille…' : '(aucune sortie)'))}</pre></div>`).join('');
+  box.querySelectorAll('pre').forEach((p, i) => { p.scrollTop = prev[i] ?? p.scrollHeight; });
+  box.querySelectorAll('[data-stop]').forEach(b => b.onclick = () => api('/api/stop', 'POST', { runId: b.dataset.stop }).then(pollRuns));
+}
+async function pollRuns() {
+  try {
+    const before = JSON.stringify(runs.map(r => [r.runId, r.status, r.output.length]));
+    runs = await api('/api/runs'); setOnline(true);
+    if (before !== JSON.stringify(runs.map(r => [r.runId, r.status, r.output.length]))) { refreshClasses(); renderRuns(); }
+  } catch { setOnline(false); }
+}
+
+// ---------- Réglages ----------
+async function openSettings() {
+  config = await api('/api/config');
+  $('#cfgIcs').value = config.icsUrl || ''; $('#cfgCwd').value = config.cwd || ''; $('#cfgLauncher').value = (config.launcher || []).join('\n');
+  $('#settings').showModal();
+}
+$('#settingsBtn').onclick = openSettings;
+$('#cfgCancel').onclick = () => $('#settings').close();
+$('#cfgSave').onclick = async () => {
+  await api('/api/config', 'PUT', { icsUrl: $('#cfgIcs').value, cwd: $('#cfgCwd').value, launcher: $('#cfgLauncher').value.split('\n').map(s => s.trim()).filter(Boolean) });
+  $('#settings').close(); loadAgenda();
+};
+
+// ---------- Démarrage ----------
+(function stars() {
+  const g = $('#stars'); let s = 7;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 160; i++) g.appendChild(svgEl('circle', { class: 'star', cx: (rnd() * 100) + '%', cy: (rnd() * 100) + '%', r: rnd() * 1.1 + .2, opacity: rnd() * .5 + .1 }));
+})();
+(async function start() {
+  try { nodes = (await api('/api/data')).nodes; }
+  catch { setOnline(false); return; }
+  index(); initialLayout();
+  alpha = 1; for (let i = 0; i < 260; i++) tick();   // la constellation arrive déjà posée
+  rebuild(); fit(); loop();
+  pollRuns(); setInterval(pollRuns, 2000);
+  loadAgenda(); setInterval(loadAgenda, 5 * 60000);
+  addEventListener('resize', draw);
+})();
+</script>
+</body>
+</html>
